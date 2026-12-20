@@ -1,42 +1,30 @@
-import { useState } from "react";
-import { ArrowRight, BadgeCheck, BookOpen, BriefcaseBusiness, ChevronRight, GraduationCap, Headphones, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
+import { LogIn, UserPlus, Store } from "lucide-react";
 import { Link } from "react-router-dom";
-import Navbar from "../../components/layout/Navbar";
-import Footer from "../../components/layout/Footer";
 
-const topics = [
-    { label: "Communication & Customer Support", org: "MVA Trust", color: "bg-amber-50 text-amber-800" },
-    { label: "NGO & Institutional Management", org: "NCPL", color: "bg-sky-50 text-sky-800" },
-    { label: "AI & Emerging Technology", org: "NCPL", color: "bg-violet-50 text-violet-800" },
-];
+function EntryOption({ to, icon: Icon, title, description, tone }) {
+    const styles = tone === "teal"
+        ? "border-teal-200 bg-teal-50 text-teal-800 hover:border-teal-400 hover:bg-teal-100"
+        : tone === "blue"
+            ? "border-blue-200 bg-blue-50 text-blue-800 hover:border-blue-400 hover:bg-blue-100"
+            : "border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-400 hover:bg-amber-100";
+    return <Link to={to} className={`group flex min-h-40 flex-col items-center justify-center rounded-3xl border-2 px-6 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl ${styles}`}>
+        <span className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-sm"><Icon size={27} /></span>
+        <span className="text-xl font-black tracking-tight">{title}</span>
+        <span className="mt-1 text-xs font-semibold opacity-70">{description}</span>
+    </Link>;
+}
 
 function Home() {
-    const [agentMode, setAgentMode] = useState(false);
-    return <div className="min-h-screen bg-[#f7fafc] text-slate-900">
-        <Navbar />
-        <main>
-            <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-[#effaf8] via-white to-[#eef5ff]">
-                <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal-200/30 blur-3xl" />
-                <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:py-20">
-                    <div>
-                        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 shadow-sm"><Sparkles size={14} /> NCPL + MVA Trust Internship Programme</div>
-                        <h1 className="max-w-2xl text-4xl font-black leading-[1.05] tracking-tight text-slate-950 sm:text-6xl">Learn skills. Build proof. <span className="text-teal-700">Start your career.</span></h1>
-                        <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">A simple, verified internship platform for students of LNMU and colleges across India. Choose one topic, complete your profile, pay securely, and receive an official acceptance letter.</p>
-                        <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link to="/register" className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-teal-700/20 hover:bg-teal-800">Register for internship <ArrowRight size={17} /></Link><Link to="/internships" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-extrabold text-slate-700 hover:border-teal-300 hover:text-teal-800">Explore topics <BookOpen size={17} /></Link></div>
-                        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-slate-500"><span className="flex items-center gap-2"><ShieldCheck size={16} className="text-teal-700" /> Payment verified</span><span className="flex items-center gap-2"><BadgeCheck size={16} className="text-teal-700" /> QR-verifiable documents</span><span className="flex items-center gap-2"><Headphones size={16} className="text-teal-700" /> Support available</span></div>
-                    </div>
-                    <div className="relative"><div className="absolute -inset-3 rounded-[2rem] bg-teal-700/10 blur-xl" /><div className="relative overflow-hidden rounded-[1.75rem] border border-white bg-white p-2 shadow-2xl shadow-slate-400/20"><img src="/hero_dashboard_mockup.png" alt="Student internship dashboard preview" className="w-full rounded-[1.35rem] object-cover" /><div className="absolute bottom-7 left-7 right-7 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-lg backdrop-blur"><p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">Your next step</p><p className="mt-1 text-sm font-bold text-slate-900">Choose your internship topic and unlock your career pathway.</p></div></div></div>
-                </div>
-            </section>
-
-            <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8"><div className="grid gap-4 md:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-700"><GraduationCap size={20} /></div><h2 className="font-bold">Made for students</h2><p className="mt-2 text-sm leading-6 text-slate-500">Easy registration with university, college, academic course and one clear internship topic.</p></div><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><BriefcaseBusiness size={20} /></div><h2 className="font-bold">Real programme options</h2><p className="mt-2 text-sm leading-6 text-slate-500">Choose from practical topics delivered through NCPL and MVA Trust.</p></div><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-700"><ShieldCheck size={20} /></div><h2 className="font-bold">Official proof</h2><p className="mt-2 text-sm leading-6 text-slate-500">Download acceptance letters and certificates with secure QR verification.</p></div></div></section>
-
-            <section className="bg-white py-14"><div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-teal-700">Find your pathway</p><h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Popular internship topics</h2></div><Link to="/internships" className="inline-flex items-center gap-1 text-sm font-bold text-teal-700">View all topics <ChevronRight size={16} /></Link></div><div className="mt-7 grid gap-4 md:grid-cols-3">{topics.map(topic => <Link to="/internships" key={topic.label} className="group rounded-2xl border border-slate-200 p-5 transition hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-extrabold ${topic.color}`}>{topic.org}</span><h3 className="mt-5 min-h-14 text-lg font-bold text-slate-900">{topic.label}</h3><span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-teal-700">View details <ArrowRight size={14} className="transition group-hover:translate-x-1" /></span></Link>)}</div></div></section>
-
-            <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8"><div className="rounded-[2rem] bg-slate-950 p-7 text-white sm:p-10"><div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center"><div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-teal-300">One clear process</p><h2 className="mt-3 text-3xl font-black tracking-tight">From registration to verified document</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">No confusing application maze. Complete your profile, select your topic, make the secure payment, and access your student dashboard.</p></div><div className="grid shrink-0 grid-cols-3 gap-3 text-center">{[["01","Profile"],["02","Payment"],["03","Letter"]].map(([n,l]) => <div key={n} className="rounded-xl border border-white/10 bg-white/5 px-3 py-4"><p className="text-2xl font-black text-teal-300">{n}</p><p className="mt-1 text-[11px] font-bold text-slate-300">{l}</p></div>)}</div></div></div></section>
-
-            <section className="border-t border-slate-200 bg-teal-50/60 py-10"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 sm:px-8 md:flex-row md:items-center"><div className="flex items-start gap-3"><UsersRound className="mt-1 text-teal-700" size={22} /><div><h2 className="font-bold text-slate-900">Are you helping students register?</h2><p className="mt-1 text-sm text-slate-600">Switch to Agent mode for assisted enrolment and support tools.</p></div></div><div className="flex items-center gap-3"><span className={`text-xs font-bold ${agentMode ? "text-teal-800" : "text-slate-500"}`}>Agent mode</span><button onClick={() => setAgentMode(!agentMode)} aria-pressed={agentMode} className={`relative h-7 w-12 rounded-full transition ${agentMode ? "bg-teal-700" : "bg-slate-300"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${agentMode ? "left-6" : "left-1"}`} /></button>{agentMode && <Link to="/instructor/login" className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white">Open agent access</Link>}</div></div></section>
-        </main><Footer />
-    </div>;
+    return <main className="flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,_#dff7f1,_transparent_38%),radial-gradient(circle_at_bottom_right,_#e6efff,_transparent_42%),_#f8fafc] px-5 py-10">
+        <section className="w-full max-w-5xl">
+            <div className="mb-12 text-center"><p className="text-sm font-extrabold uppercase tracking-[.25em] text-teal-700">NCPL + MVA Trust</p><h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-6xl">Internship Portal</h1><p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">Choose how you want to enter the portal.</p></div>
+            <div className="grid gap-5 md:grid-cols-3">
+                <EntryOption to="/login" icon={LogIn} title="Student Login" description="Already registered? Sign in" tone="teal" />
+                <EntryOption to="/register" icon={UserPlus} title="Student Registration" description="Start your internship journey" tone="blue" />
+                <EntryOption to="/cafe/login" icon={Store} title="Cafe Login" description="Assisted student registration" tone="amber" />
+            </div>
+        </section>
+    </main>;
 }
+
 export default Home;

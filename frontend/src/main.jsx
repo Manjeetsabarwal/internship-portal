@@ -85,6 +85,9 @@ createRoot(document.getElementById("root")).render(
         <Route path="/login" element={<Login />} />
 
         <Route path="/register" element={<Register />} />
+        <Route path="/cafe/login" element={<InstructorLogin />} />
+        <Route path="/instructor/login" element={<InstructorLogin />} />
+        <Route path="/instructor/dashboard" element={<ProtectedRoute><InstructorRoute><InstructorDashboard /></InstructorRoute></ProtectedRoute>} />
         <Route path="/verify/:documentId" element={<VerifyDocument />} />
 
         <Route
