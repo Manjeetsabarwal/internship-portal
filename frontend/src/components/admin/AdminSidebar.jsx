@@ -89,7 +89,7 @@ function AdminSidebar({ isOpen, onClose }) {
                     </div>
                     <div>
                         <h1 className="text-sm font-bold text-white tracking-tight leading-none">
-                            InternSphere
+                            NCPL + MVA Trust
                         </h1>
                         <p className="text-[9px] text-emerald-500 mt-1 uppercase font-semibold tracking-wider">
                             Admin Console

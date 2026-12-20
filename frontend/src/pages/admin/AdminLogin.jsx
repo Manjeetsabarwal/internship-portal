@@ -56,10 +56,9 @@ function AdminLogin() {
         <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-zinc-950 text-white">
             <div className="sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="flex justify-center items-center gap-2">
-                    <div className="h-9 w-9 rounded-lg bg-white flex items-center justify-center text-zinc-950 font-bold text-lg shadow-sm">
-                        I
-                    </div>
-                    <span className="text-xl font-bold tracking-tight text-white">InternSphere</span>
+                    <img src="/mva-trust-logo.png" alt="MVA Trust" className="h-8 w-auto object-contain bg-white rounded px-1" />
+                    <img src="/ncpl-icon.png" alt="NCPL" className="h-9 w-9 rounded-lg bg-white object-contain p-1 shadow-sm" />
+                    <span className="text-xl font-bold tracking-tight text-white">NCPL + MVA Trust</span>
                     <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
                         Admin
                     </span>

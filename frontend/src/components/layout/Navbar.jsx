@@ -24,13 +24,13 @@ function Navbar() {
                     className="flex items-center gap-2.5 group cursor-pointer"
                 >
                     <img
-                        src="/logo.png"
-                        alt="InternSphere"
+                        src="/ncpl-icon.png"
+                        alt="NCPL"
                         className="h-9 w-9 object-contain group-hover:scale-105 transition-transform"
                     />
 
                     <span className="text-base font-extrabold tracking-tight text-slate-900">
-                        InternSphere
+                        NCPL + MVA Trust
                     </span>
                 </Link>
 
