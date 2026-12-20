@@ -29,10 +29,6 @@ services:
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-replace-with-a-long-secret}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-replace-with-a-long-jwt-secret}
       APP_DOCUMENT_STORAGE_DIR: /app/uploads/documents
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      INSTRUCTOR_EMAIL: ${INSTRUCTOR_EMAIL:-}
-      INSTRUCTOR_PASSWORD: ${INSTRUCTOR_PASSWORD:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
