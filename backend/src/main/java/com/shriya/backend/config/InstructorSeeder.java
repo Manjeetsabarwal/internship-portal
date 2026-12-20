@@ -39,9 +39,9 @@ public class InstructorSeeder implements CommandLineRunner {
                         .createdAt(LocalDateTime.now())
                         .build());
 
-        if (instructor.getPassword() == null || instructor.getPassword().isBlank()) {
-            instructor.setPassword(passwordEncoder.encode(configuredPassword));
-        }
+        // Keep the seeded instructor password aligned with the deployment
+        // environment, allowing a simple credential rotation on redeploy.
+        instructor.setPassword(passwordEncoder.encode(configuredPassword));
         instructor.setRole(Role.INSTRUCTOR);
         userRepository.save(instructor);
         System.out.println("Instructor account ready");

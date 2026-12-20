@@ -40,7 +40,9 @@ public class AdminSeeder implements CommandLineRunner {
                                 .build()
                 );
 
-        if (admin.getPassword() == null || admin.getPassword().isBlank()) admin.setPassword(passwordEncoder.encode(password));
+        // Treat deployment environment credentials as the source of truth so
+        // an administrator can rotate or recover access without touching SQL.
+        admin.setPassword(passwordEncoder.encode(password));
         admin.setRole(Role.ADMIN);
 
         userRepository.save(admin);
