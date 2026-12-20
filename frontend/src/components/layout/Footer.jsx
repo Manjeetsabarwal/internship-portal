@@ -13,12 +13,11 @@ function Footer() {
                     <div className="space-y-3">
                         <Link to="/" className="flex items-center gap-2.5 w-fit group">
                             <img
-                                src="/ncpl-icon.png"
-                                alt="NCPL"
-                                className="h-8 w-8 object-contain group-hover:scale-105 transition-transform"
+                                src="/ncpl-logo.png"
+                                alt="Nexcellent Consultancy Private Limited"
+                                className="h-8 w-auto max-w-[10rem] object-contain group-hover:scale-105 transition-transform"
                             />
                             <span className="text-base font-extrabold text-white tracking-tight">
-                                NCPL + MVA Trust
                             </span>
                         </Link>
                         <p className="text-slate-400 text-xs leading-relaxed max-w-sm">

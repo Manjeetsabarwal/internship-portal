@@ -58,11 +58,10 @@ function Login() {
                 <div className="flex justify-center items-center gap-2">
                     <img src="/mva-trust-logo.png" alt="MVA Trust" className="h-8 w-auto object-contain" />
                     <img
-    src="/ncpl-icon.png"
-    alt="NCPL"
-    className="h-10 w-10"
+    src="/ncpl-logo.png"
+    alt="Nexcellent Consultancy Private Limited"
+    className="h-10 w-auto max-w-[12rem] object-contain"
 />
-                    <span className="text-xl font-bold tracking-tight text-zinc-900">NCPL + MVA Trust</span>
                 </div>
                 <h2 className="mt-6 text-center text-3xl font-extrabold text-zinc-900 tracking-tight">
                     Welcome back

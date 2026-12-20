@@ -17,7 +17,7 @@ function EntryOption({ to, icon: Icon, title, description, tone }) {
 function Home() {
     return <main className="flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top_left,_#dff7f1,_transparent_38%),radial-gradient(circle_at_bottom_right,_#e6efff,_transparent_42%),_#f8fafc] px-5 py-10">
         <section className="w-full max-w-5xl">
-            <div className="mb-12 text-center"><p className="text-sm font-extrabold uppercase tracking-[.25em] text-teal-700">NCPL + MVA Trust</p><h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-6xl">Internship Portal</h1><p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">Choose how you want to enter the portal.</p></div>
+            <div className="mb-12 text-center"><div className="flex items-center justify-center gap-6"><img src="/mva-trust-logo.png" alt="MVA Trust" className="h-14 w-auto object-contain sm:h-16" /><span className="h-12 w-px bg-slate-300" aria-hidden="true" /><img src="/ncpl-logo.png" alt="Nexcellent Consultancy Private Limited" className="h-14 w-auto max-w-[16rem] object-contain sm:h-16" /></div></div>
             <div className="grid gap-5 md:grid-cols-3">
                 <EntryOption to="/login" icon={LogIn} title="Student Login" description="Already registered? Sign in" tone="teal" />
                 <EntryOption to="/register" icon={UserPlus} title="Student Registration" description="Start your internship journey" tone="blue" />

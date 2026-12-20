@@ -57,8 +57,7 @@ function AdminLogin() {
             <div className="sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="flex justify-center items-center gap-2">
                     <img src="/mva-trust-logo.png" alt="MVA Trust" className="h-8 w-auto object-contain bg-white rounded px-1" />
-                    <img src="/ncpl-icon.png" alt="NCPL" className="h-9 w-9 rounded-lg bg-white object-contain p-1 shadow-sm" />
-                    <span className="text-xl font-bold tracking-tight text-white">NCPL + MVA Trust</span>
+                    <img src="/ncpl-logo.png" alt="Nexcellent Consultancy Private Limited" className="h-10 w-auto max-w-[13rem] rounded bg-white object-contain p-1 shadow-sm" />
                     <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
                         Admin
                     </span>

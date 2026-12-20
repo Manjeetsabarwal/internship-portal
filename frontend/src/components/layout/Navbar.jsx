@@ -24,13 +24,12 @@ function Navbar() {
                     className="flex items-center gap-2.5 group cursor-pointer"
                 >
                     <img
-                        src="/ncpl-icon.png"
-                        alt="NCPL"
-                        className="h-9 w-9 object-contain group-hover:scale-105 transition-transform"
+                        src="/ncpl-logo.png"
+                        alt="Nexcellent Consultancy Private Limited"
+                        className="h-9 w-auto max-w-[10rem] object-contain group-hover:scale-105 transition-transform"
                     />
 
                     <span className="text-base font-extrabold tracking-tight text-slate-900">
-                        NCPL + MVA Trust
                     </span>
                 </Link>
 
