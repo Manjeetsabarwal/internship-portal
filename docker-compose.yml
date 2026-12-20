@@ -19,6 +19,8 @@ services:
   backend:
     build:
       context: ./backend
+    env_file:
+      - ./.env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-internship_portal}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-internship}
