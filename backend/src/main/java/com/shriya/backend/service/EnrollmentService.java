@@ -29,12 +29,43 @@ public class EnrollmentService {
     @Transactional
     public PaymentOrderResponse createOrder(EnrollmentRequest request) {
         validate(request);
-        if (registrationRepository.findByEmailIgnoreCase(request.getEmail().trim()).filter(r -> r.getStatus() != RegistrationStatus.EXPIRED).isPresent() || userRepository.existsByEmail(request.getEmail().trim())) throw new IllegalArgumentException("An active account already exists for this email");
+        String email = request.getEmail().trim().toLowerCase();
+        StudentRegistration registration = registrationRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (registration != null && registration.getStatus() != RegistrationStatus.EXPIRED) {
+            boolean paidOrActivated = registration.getStatus() == RegistrationStatus.ACTIVE
+                    || registration.getPaymentStatus() == PaymentStatus.PAID
+                    || registration.getUser() != null
+                    || userRepository.existsByEmail(email);
+            if (paidOrActivated) throw new IllegalArgumentException("An active account already exists for this email");
+        }
+        if (registration == null || registration.getStatus() == RegistrationStatus.EXPIRED) {
+            registration = StudentRegistration.builder().email(email).createdAt(LocalDateTime.now()).build();
+        }
         InternshipProgram program = programRepository.findById(request.getProgramId()).filter(InternshipProgram::getActive).orElseThrow(() -> new IllegalArgumentException("Select a valid internship topic"));
         PortalSettings settings = settingsService.get();
         long amount = settings.getApplicationFeePaise() == null ? 0 : settings.getApplicationFeePaise();
         if (amount <= 0) throw new IllegalStateException("Admin has not configured the internship fee yet");
-        StudentRegistration registration = StudentRegistration.builder().fullName(request.getFullName().trim()).email(request.getEmail().trim().toLowerCase()).phone(request.getPhone()).passwordHash(passwordEncoder.encode(request.getPassword())).googleSubject(request.getGoogleSubject()).authProvider(request.getAuthProvider() == null ? "PASSWORD" : request.getAuthProvider()).universityName(request.getUniversityName()).collegeName(request.getCollegeName()).academicCourse(request.getAcademicCourse()).department(request.getDepartment()).semester(request.getSemester()).academicSession(request.getAcademicSession()).rollNumber(request.getRollNumber()).universityRollNumber(request.getUniversityRollNumber()).consentLetterData(request.getConsentLetterData()).workMode(normalizeWorkMode(request.getWorkMode())).cafeName(request.getCafeName()).registrationSource(request.getRegistrationSource() == null ? "STUDENT" : request.getRegistrationSource().toUpperCase()).program(program).paymentStatus(PaymentStatus.CREATED).status(RegistrationStatus.PENDING_PAYMENT).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build();
+        registration.setFullName(request.getFullName().trim());
+        registration.setPhone(request.getPhone());
+        registration.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        registration.setGoogleSubject(request.getGoogleSubject());
+        registration.setAuthProvider(request.getAuthProvider() == null ? "PASSWORD" : request.getAuthProvider());
+        registration.setUniversityName(request.getUniversityName());
+        registration.setCollegeName(request.getCollegeName());
+        registration.setAcademicCourse(request.getAcademicCourse());
+        registration.setDepartment(request.getDepartment());
+        registration.setSemester(request.getSemester());
+        registration.setAcademicSession(request.getAcademicSession());
+        registration.setRollNumber(request.getRollNumber());
+        registration.setUniversityRollNumber(request.getUniversityRollNumber());
+        registration.setConsentLetterData(request.getConsentLetterData());
+        registration.setWorkMode(normalizeWorkMode(request.getWorkMode()));
+        registration.setCafeName(request.getCafeName());
+        registration.setRegistrationSource(request.getRegistrationSource() == null ? "STUDENT" : request.getRegistrationSource().toUpperCase());
+        registration.setProgram(program);
+        registration.setPaymentStatus(PaymentStatus.CREATED);
+        registration.setStatus(RegistrationStatus.PENDING_PAYMENT);
+        registration.setUpdatedAt(LocalDateTime.now());
         registration = registrationRepository.save(registration);
         RazorpayService.RazorpayOrder remote = razorpayService.createOrder(amount, "enrollment_" + registration.getId() + "_" + System.currentTimeMillis());
         registration.setRazorpayOrderId(remote.orderId()); registrationRepository.save(registration);
