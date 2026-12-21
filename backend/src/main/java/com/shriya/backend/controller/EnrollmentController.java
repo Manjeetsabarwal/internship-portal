@@ -28,6 +28,9 @@ public class EnrollmentController {
     @PostMapping("/verify")
     public EnrollmentResponse verify(@RequestBody PaymentVerifyRequest request) { return enrollmentService.verifyPayment(request); }
 
+    @PostMapping("/reconcile")
+    public EnrollmentResponse reconcile(@RequestBody PaymentVerifyRequest request) { return enrollmentService.reconcilePayment(request); }
+
     @GetMapping("/me/{userId}")
     public EnrollmentResponse current(@PathVariable Long userId) { return enrollmentService.current(userId); }
     @ExceptionHandler(IllegalArgumentException.class)

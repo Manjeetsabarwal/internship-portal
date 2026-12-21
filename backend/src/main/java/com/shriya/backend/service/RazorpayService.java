@@ -2,6 +2,7 @@ package com.shriya.backend.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shriya.backend.entity.PaymentOrder;
 import com.shriya.backend.entity.PortalSettings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -57,7 +58,7 @@ public class RazorpayService {
                 throw new IllegalStateException("Razorpay order creation failed: " + reason);
             }
             JsonNode node = objectMapper.readTree(response.body());
-            return new RazorpayOrder(node.path("id").asText(), keyId, cryptoService.encrypt(secret),
+            return new RazorpayOrder(node.path("id").asText(), keyId, cryptoService.encrypt(keyId), cryptoService.encrypt(secret),
                     node.path("amount").asLong(amountPaise), node.path("currency").asText("INR"),
                     settings.getRazorpayMode());
         } catch (Exception ex) {
@@ -88,7 +89,68 @@ public class RazorpayService {
         }
     }
 
-    public record RazorpayOrder(String orderId, String keyId, String encryptedSecret, long amount, String currency, String mode) {}
+    public boolean isCapturedPayment(PaymentOrder order, String paymentId) {
+        if (order == null || paymentId == null || paymentId.isBlank()) return false;
+        try {
+            Credentials credentials = credentialsFor(order);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.razorpay.com/v1/payments/" + paymentId))
+                    .header("Authorization", basicAuth(credentials.keyId(), credentials.secret()))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) return false;
+            JsonNode payment = objectMapper.readTree(response.body());
+            return paymentId.equals(payment.path("id").asText())
+                    && order.getOrderId().equals(payment.path("order_id").asText())
+                    && "captured".equalsIgnoreCase(payment.path("status").asText())
+                    && order.getAmountPaise().equals(payment.path("amount").asLong())
+                    && order.getCurrency().equalsIgnoreCase(payment.path("currency").asText());
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public String findCapturedPaymentId(PaymentOrder order) {
+        if (order == null) return null;
+        try {
+            Credentials credentials = credentialsFor(order);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.razorpay.com/v1/orders/" + order.getOrderId() + "/payments"))
+                    .header("Authorization", basicAuth(credentials.keyId(), credentials.secret()))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) return null;
+            JsonNode items = objectMapper.readTree(response.body()).path("items");
+            for (JsonNode payment : items) {
+                if ("captured".equalsIgnoreCase(payment.path("status").asText())
+                        && order.getAmountPaise().equals(payment.path("amount").asLong())
+                        && order.getCurrency().equalsIgnoreCase(payment.path("currency").asText())) {
+                    return payment.path("id").asText(null);
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private Credentials credentialsFor(PaymentOrder order) {
+        PortalSettings settings = settingsService.get();
+        String keyId = cryptoService.decrypt(order.getRazorpayKeyIdEncrypted());
+        String secret = cryptoService.decrypt(order.getRazorpayKeySecretEncrypted());
+        if (keyId == null) keyId = cryptoService.decrypt(settings.getRazorpayKeyIdEncrypted());
+        if (secret == null) secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+        if (keyId == null || secret == null) throw new IllegalStateException("Razorpay credentials are unavailable");
+        return new Credentials(keyId, secret);
+    }
+
+    private String basicAuth(String keyId, String secret) {
+        return "Basic " + Base64.getEncoder().encodeToString((keyId + ":" + secret).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private record Credentials(String keyId, String secret) {}
+
+    public record RazorpayOrder(String orderId, String keyId, String encryptedKeyId, String encryptedSecret, long amount, String currency, String mode) {}
 
     private static final class MessageDigestSupport {
         private static boolean constantTimeEquals(String a, String b) {

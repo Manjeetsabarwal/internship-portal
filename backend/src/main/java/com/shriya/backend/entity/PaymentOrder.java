@@ -36,6 +36,9 @@ public class PaymentOrder {
     private String razorpayMode;
 
     @Column(length = 4096)
+    private String razorpayKeyIdEncrypted;
+
+    @Column(length = 4096)
     private String razorpayKeySecretEncrypted;
 
     @Enumerated(EnumType.STRING)

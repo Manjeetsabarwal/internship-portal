@@ -79,6 +79,7 @@ public class EnrollmentService {
                 .amountPaise(amount)
                 .currency(remote.currency())
                 .razorpayMode(remote.mode())
+                .razorpayKeyIdEncrypted(remote.encryptedKeyId())
                 .razorpayKeySecretEncrypted(remote.encryptedSecret())
                 .status(PaymentStatus.CREATED)
                 .createdAt(LocalDateTime.now())
@@ -88,28 +89,50 @@ public class EnrollmentService {
 
     @Transactional
     public EnrollmentResponse verifyPayment(PaymentVerifyRequest request) {
-        if (request == null || request.getRazorpayOrderId() == null || request.getRazorpayPaymentId() == null || request.getRazorpaySignature() == null) {
+        if (request == null || request.getRazorpayOrderId() == null || request.getRazorpayOrderId().isBlank()
+                || request.getRazorpayPaymentId() == null || request.getRazorpayPaymentId().isBlank()) {
             throw new IllegalArgumentException("Payment callback data is incomplete");
         }
         PaymentOrder order = paymentOrderRepository.findByOrderId(request.getRazorpayOrderId())
                 .orElseThrow(() -> new IllegalArgumentException("Payment order not found. Please retry payment."));
-        StudentRegistration registration = order.getRegistration();
-        if (request.getRegistrationId() != null && !registration.getId().equals(request.getRegistrationId())) {
+        validatePaymentRegistration(request, order);
+        boolean verified = razorpayService.verifySignature(request.getRazorpayOrderId(), request.getRazorpayPaymentId(), request.getRazorpaySignature(), order.getRazorpayKeySecretEncrypted());
+        if (!verified) verified = razorpayService.isCapturedPayment(order, request.getRazorpayPaymentId());
+        if (!verified) throw new IllegalArgumentException("Payment could not be confirmed with Razorpay. Please retry verification.");
+        return activatePaidRegistration(order, request.getRazorpayPaymentId());
+    }
+
+    @Transactional
+    public EnrollmentResponse reconcilePayment(PaymentVerifyRequest request) {
+        if (request == null || request.getRazorpayOrderId() == null || request.getRazorpayOrderId().isBlank()) {
+            throw new IllegalArgumentException("Payment order is missing");
+        }
+        PaymentOrder order = paymentOrderRepository.findByOrderId(request.getRazorpayOrderId())
+                .orElseThrow(() -> new IllegalArgumentException("Payment order not found. Please start payment again."));
+        validatePaymentRegistration(request, order);
+        String paymentId = razorpayService.findCapturedPaymentId(order);
+        if (paymentId == null) throw new IllegalArgumentException("Payment is not captured yet. Please wait a moment and retry.");
+        return activatePaidRegistration(order, paymentId);
+    }
+
+    private void validatePaymentRegistration(PaymentVerifyRequest request, PaymentOrder order) {
+        if (request.getRegistrationId() != null && !order.getRegistration().getId().equals(request.getRegistrationId())) {
             throw new IllegalArgumentException("Payment order does not belong to this enrollment");
         }
-        if (!razorpayService.verifySignature(request.getRazorpayOrderId(), request.getRazorpayPaymentId(), request.getRazorpaySignature(), order.getRazorpayKeySecretEncrypted())) {
-            throw new IllegalArgumentException("Payment verification failed. Please retry payment from this registration.");
-        }
-        order.setPaymentId(request.getRazorpayPaymentId());
+    }
+
+    private EnrollmentResponse activatePaidRegistration(PaymentOrder order, String paymentId) {
+        StudentRegistration registration = order.getRegistration();
+        if (registration.getStatus() == RegistrationStatus.ACTIVE && registration.getUser() != null) return response(registration);
+        order.setPaymentId(paymentId);
         order.setStatus(PaymentStatus.PAID);
         order.setPaidAt(LocalDateTime.now());
         paymentOrderRepository.save(order);
-        if (registration.getStatus() == RegistrationStatus.ACTIVE && registration.getUser() != null) return response(registration);
         PortalSettings settings = settingsService.get(); LocalDate completion = settings.getCompletionDate(); LocalDate expires = completion == null ? null : completion.plusMonths(3);
         User user = userRepository.save(User.builder().fullName(registration.getFullName()).email(registration.getEmail()).password(registration.getPasswordHash()).role(Role.STUDENT).createdAt(LocalDateTime.now()).build());
         StudentProfile profile = StudentProfile.builder().user(user).fullName(registration.getFullName()).phone(registration.getPhone()).college(registration.getCollegeName()).degree(registration.getAcademicCourse()).universityName(registration.getUniversityName()).academicCourse(registration.getAcademicCourse()).department(registration.getDepartment()).semester(registration.getSemester()).academicSession(registration.getAcademicSession()).rollNumber(registration.getRollNumber()).skills("").resumeUrl("").bio("").consentLetterData(registration.getConsentLetterData()).build();
         profileRepository.save(profile);
-        registration.setUser(user); registration.setPaymentStatus(PaymentStatus.PAID); registration.setStatus(RegistrationStatus.ACTIVE); registration.setRazorpayPaymentId(request.getRazorpayPaymentId()); registration.setCompletionDate(completion); registration.setExpiresAt(expires); registration.setUpdatedAt(LocalDateTime.now());
+        registration.setUser(user); registration.setPaymentStatus(PaymentStatus.PAID); registration.setStatus(RegistrationStatus.ACTIVE); registration.setRazorpayPaymentId(paymentId); registration.setCompletionDate(completion); registration.setExpiresAt(expires); registration.setUpdatedAt(LocalDateTime.now());
         registrationRepository.save(registration);
         String registrationNumber = String.format("%05d", 11110 + registration.getId()); registration.setRegistrationNumber(registrationNumber); profile.setRegistrationNumber(registrationNumber); profileRepository.save(profile); registrationRepository.save(registration);
         return response(registration);
