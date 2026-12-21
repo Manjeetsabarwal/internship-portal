@@ -4,6 +4,7 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
@@ -120,27 +121,32 @@ public class PdfDocumentService {
     }
 
     private void addRecipientField(Document document, String value, Font text) throws Exception {
-        PdfPTable table = new PdfPTable(1);
-        table.setWidthPercentage(100);
-        PdfPCell cell = new PdfPCell(new Phrase(value, text));
-        cell.setBorder(Rectangle.BOTTOM);
-        cell.setBorderWidthBottom(0.6f);
-        cell.setPaddingTop(2);
-        cell.setPaddingBottom(5);
-        cell.setPaddingLeft(0);
-        cell.setPaddingRight(0);
-        table.addCell(cell);
-        document.add(table);
+        Paragraph field = new Paragraph();
+        Chunk underlined = new Chunk(value, text);
+        underlined.setUnderline(0.6f, -1.5f);
+        field.add(underlined);
+        document.add(field);
     }
 
     private void addQr(Document document, DocumentRecord record, PortalSettings settings) throws Exception {
-        document.add(new Paragraph("\n"));
+        PdfPTable qrBlock = new PdfPTable(1);
+        qrBlock.setWidthPercentage(30);
+        qrBlock.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        PdfPCell qrCell = new PdfPCell();
+        qrCell.setBorder(Rectangle.NO_BORDER);
         Image qr = Image.getInstance(qrPng(record));
         qr.scaleAbsolute(105, 105);
-        qr.setAlignment(Element.ALIGN_RIGHT);
-        document.add(qr);
-        document.add(new Paragraph("Scan to verify: " + settings.getPortalName(), FontFactory.getFont(FontFactory.HELVETICA, 8)));
+        qr.setAlignment(Element.ALIGN_CENTER);
+        qrCell.addElement(qr);
+        qrBlock.addCell(qrCell);
+        PdfPCell caption = new PdfPCell(new Phrase("Scan to verify: " + settings.getPortalName(), FontFactory.getFont(FontFactory.HELVETICA, 8)));
+        caption.setBorder(Rectangle.NO_BORDER);
+        caption.setHorizontalAlignment(Element.ALIGN_CENTER);
+        qrBlock.addCell(caption);
+        document.add(new Paragraph("\n"));
+        document.add(qrBlock);
     }
+
     private String defaultContent(boolean acceptance) {
         return acceptance
                 ? "We are pleased to accept ${studentName} for the internship topic ${topic} with ${organization}. The internship will be undertaken in ${workMode} mode."
