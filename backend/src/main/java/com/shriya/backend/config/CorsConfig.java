@@ -21,6 +21,8 @@ public class CorsConfig {
                 "https://student-internship-portal.vercel.app",
                 "https://*.vercel.app",
                 "https://internship.ncpl.net.in",
+                "https://www.internship.ncpl.net.in",
+                "https://*.ncpl.net.in",
                 "https://api.internship.ncpl.net.in"
         ));
 
