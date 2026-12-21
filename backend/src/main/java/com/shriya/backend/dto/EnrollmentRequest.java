@@ -3,8 +3,7 @@ package com.shriya.backend.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter
-@Setter
+@Getter @Setter
 public class EnrollmentRequest {
     private String fullName;
     private String email;
@@ -22,4 +21,6 @@ public class EnrollmentRequest {
     private String googleSubject;
     private String googleIdToken;
     private String workMode;
+    private String cafeName;
+    private String registrationSource;
 }

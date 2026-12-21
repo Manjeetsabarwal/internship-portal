@@ -1,72 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, GraduationCap, Lock, Mail, ShieldAlert } from "lucide-react";
+import { ArrowRight, Lock, Mail, ShieldAlert } from "lucide-react";
 import api from "../../services/api";
 
 function InstructorLogin() {
-    const navigate = useNavigate();
-    const [formData, setFormData] = useState({ email: "", password: "" });
-    const [loading, setLoading] = useState(false);
-    const [errorMsg, setErrorMsg] = useState("");
-
-    function handleChange(event) {
-        setFormData({ ...formData, [event.target.name]: event.target.value });
-        setErrorMsg("");
-    }
-
-    async function handleSubmit(event) {
-        event.preventDefault();
-        setLoading(true);
-        setErrorMsg("");
-
-        try {
-            const response = await api.post("/auth/login", formData);
-            if (response.data.role !== "INSTRUCTOR") {
-                setErrorMsg("Access denied. This portal is only for instructors.");
-                return;
-            }
-
-            localStorage.setItem("token", response.data.token);
-            localStorage.setItem("userId", response.data.id);
-            localStorage.setItem("fullName", response.data.fullName);
-            localStorage.setItem("role", response.data.role);
-            navigate("/instructor/dashboard");
-        } catch (error) {
-            setErrorMsg(error?.response?.data?.message || "Invalid instructor credentials.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    return (
-        <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-950 text-white">
-            <div className="sm:mx-auto sm:w-full sm:max-w-md">
-                <div className="flex justify-center items-center gap-2">
-                    <img src="/mva-trust-logo.png" alt="MVA Trust" className="h-8 w-auto object-contain bg-white rounded px-1" />
-                    <img src="/ncpl-logo.png" alt="Nexcellent Consultancy Private Limited" className="h-10 w-auto max-w-[13rem] rounded bg-white object-contain p-1 shadow-sm" />
-                    <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-slate-800 text-teal-300 border border-slate-700">Instructor</span>
-                </div>
-                <h2 className="mt-6 text-center text-3xl font-extrabold tracking-tight">Instructor Portal</h2>
-                <p className="mt-2 text-center text-sm text-slate-400">Sign in to review and guide internship participants</p>
-            </div>
-
-            <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-                <div className="bg-slate-900 py-8 px-4 border border-slate-800 rounded-2xl shadow-2xl sm:px-10">
-                    {errorMsg && <div className="mb-4 p-3 bg-red-950/50 border border-red-950 text-red-300 text-sm rounded-lg flex items-center gap-2"><ShieldAlert size={16} className="text-red-400 shrink-0" />{errorMsg}</div>}
-                    <form className="space-y-5" onSubmit={handleSubmit}>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Instructor email
-                            <div className="relative mt-1.5"><Mail size={16} className="absolute left-3 top-3 text-slate-500" /><input name="email" type="email" required value={formData.email} onChange={handleChange} placeholder="instructor@example.org" className="block w-full pl-10 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-400 text-sm" /></div>
-                        </label>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Password
-                            <div className="relative mt-1.5"><Lock size={16} className="absolute left-3 top-3 text-slate-500" /><input name="password" type="password" required value={formData.password} onChange={handleChange} placeholder="••••••••" className="block w-full pl-10 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-400 text-sm" /></div>
-                        </label>
-                        <button type="submit" disabled={loading} className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium text-slate-950 bg-teal-400 hover:bg-teal-300 disabled:opacity-50 transition-all">{loading ? "Verifying..." : "Open Instructor Portal"}{!loading && <ArrowRight size={16} />}</button>
-                    </form>
-                    <div className="mt-6 flex justify-between text-xs font-medium"><Link to="/admin/login" className="text-slate-400 hover:text-white">Admin login</Link><Link to="/login" className="text-slate-400 hover:text-white">Student login</Link></div>
-                </div>
-            </div>
-        </div>
-    );
+    const navigate = useNavigate(); const [form, setForm] = useState({ email: "", password: "" }); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
+    const submit = async e => { e.preventDefault(); setLoading(true); setError(""); try { const r = await api.post("/auth/login", form); if (r.data.role !== "INSTRUCTOR") throw new Error("Access denied. This portal is only for instructors."); localStorage.setItem("token", r.data.token); localStorage.setItem("userId", r.data.id); localStorage.setItem("fullName", r.data.fullName); localStorage.setItem("role", r.data.role); navigate("/instructor/dashboard"); } catch (e) { setError(e.response?.data?.message || e.message || "Invalid instructor credentials."); } finally { setLoading(false); } };
+    return <div className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900"><div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md flex-col justify-center"><div className="text-center"><div className="flex items-center justify-center gap-4"><img src="/mva-trust-logo.png" alt="MVA Trust" className="h-12 w-auto" /><img src="/ncpl-logo.png" alt="NCPL" className="h-12 w-auto max-w-[12rem]" /></div><p className="mt-4 text-xs font-black uppercase tracking-[0.22em] text-teal-700">Instructor portal</p></div><div className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_16px_50px_rgba(15,23,42,0.07)] sm:p-8"><h1 className="text-2xl font-black text-slate-950">Instructor access</h1><p className="mt-2 text-sm text-slate-500">Review students assigned to the topics you instruct.</p>{error && <div className="mt-5 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ShieldAlert size={17} />{error}</div>}<form onSubmit={submit} className="mt-6 space-y-5"><Field icon={Mail} name="email" type="email" label="Instructor email" value={form.email} setForm={setForm} /><Field icon={Lock} name="password" type="password" label="Password" value={form.password} setForm={setForm} /><button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-800 disabled:opacity-50">{loading ? "Verifying..." : "Open instructor portal"}<ArrowRight size={16} /></button></form><div className="mt-6 flex justify-between border-t border-slate-100 pt-5 text-xs font-bold text-slate-500"><Link to="/admin/login">Admin login</Link><Link to="/login">Student login</Link></div></div></div></div>;
 }
-
+function Field({ icon: Icon, name, type, label, value, setForm }) { return <label className="block text-xs font-bold text-slate-600">{label}<div className="relative mt-1.5"><Icon size={17} className="absolute left-3 top-3 text-slate-400" /><input name={name} type={type} required value={value} onChange={e => setForm(current => ({ ...current, [name]: e.target.value }))} className="w-full rounded-xl border border-slate-200 px-10 py-3 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-50" /></div></label>; }
 export default InstructorLogin;
