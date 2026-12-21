@@ -39,7 +39,7 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers("/api/programs/**", "/api/catalog/**", "/api/enrollment/**").permitAll()
+                    .requestMatchers("/api/programs", "/api/programs/**", "/api/catalog/universities", "/api/catalog/universities/**", "/api/catalog/colleges", "/api/catalog/colleges/**", "/api/enrollment/**").permitAll()
                     .requestMatchers("/api/documents/verify/**", "/api/documents/download/**").permitAll()
                     .requestMatchers("/api/documents/**").permitAll()
                     .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")
