@@ -19,7 +19,9 @@ public class CorsConfig {
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:5173",
                 "https://student-internship-portal.vercel.app",
-                "https://*.vercel.app"
+                "https://*.vercel.app",
+                "https://internship.ncpl.net.in",
+                "https://api.internship.ncpl.net.in"
         ));
 
         configuration.setAllowedMethods(List.of(
