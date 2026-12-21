@@ -6,7 +6,12 @@ const api = axios.create({ baseURL: API_BASE_URL });
 
 api.interceptors.request.use(config => {
     const token = localStorage.getItem("token");
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+    // Registration and payment callbacks are public. Do not attach a stale
+    // admin/student JWT from a previous browser session to these requests.
+    const url = config.url || "";
+    const publicPath = ["/enrollment/", "/programs", "/catalog/"]
+        .some(path => url.startsWith(path));
+    if (token && !publicPath) config.headers.Authorization = `Bearer ${token}`;
     return config;
 }, error => Promise.reject(error));
 

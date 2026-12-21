@@ -52,7 +52,7 @@ public class RazorpayService {
                 throw new IllegalStateException("Razorpay order creation failed");
             }
             JsonNode node = objectMapper.readTree(response.body());
-            return new RazorpayOrder(node.path("id").asText(), keyId,
+            return new RazorpayOrder(node.path("id").asText(), keyId, cryptoService.encrypt(secret),
                     node.path("amount").asLong(amountPaise), node.path("currency").asText("INR"),
                     settings.getRazorpayMode());
         } catch (Exception ex) {
@@ -63,7 +63,15 @@ public class RazorpayService {
 
     public boolean verifySignature(String orderId, String paymentId, String signature) {
         PortalSettings settings = settingsService.get();
-        String secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+        return verifySignature(orderId, paymentId, signature, settings.getRazorpayKeySecretEncrypted());
+    }
+
+    public boolean verifySignature(String orderId, String paymentId, String signature, String encryptedSecret) {
+        String secret = cryptoService.decrypt(encryptedSecret);
+        if (secret == null) {
+            PortalSettings settings = settingsService.get();
+            secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+        }
         if (secret == null || orderId == null || paymentId == null || signature == null) return false;
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -75,7 +83,7 @@ public class RazorpayService {
         }
     }
 
-    public record RazorpayOrder(String orderId, String keyId, long amount, String currency, String mode) {}
+    public record RazorpayOrder(String orderId, String keyId, String encryptedSecret, long amount, String currency, String mode) {}
 
     private static final class MessageDigestSupport {
         private static boolean constantTimeEquals(String a, String b) {
