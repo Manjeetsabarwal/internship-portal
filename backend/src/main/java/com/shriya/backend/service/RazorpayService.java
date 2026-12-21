@@ -49,7 +49,12 @@ public class RazorpayService {
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IllegalStateException("Razorpay order creation failed");
+                String reason = "HTTP " + response.statusCode();
+                try {
+                    String description = objectMapper.readTree(response.body()).path("error").path("description").asText();
+                    if (description != null && !description.isBlank()) reason = description;
+                } catch (Exception ignored) { }
+                throw new IllegalStateException("Razorpay order creation failed: " + reason);
             }
             JsonNode node = objectMapper.readTree(response.body());
             return new RazorpayOrder(node.path("id").asText(), keyId, cryptoService.encrypt(secret),

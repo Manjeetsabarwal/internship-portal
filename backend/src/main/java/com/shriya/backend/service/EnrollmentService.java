@@ -122,8 +122,10 @@ public class EnrollmentService {
         if (collegeName == null || collegeName.isBlank() || settings.getCollegeFeeRulesJson() == null || settings.getCollegeFeeRulesJson().isBlank()) return defaultFee;
         try {
             Map<String, Long> rules = objectMapper.readValue(settings.getCollegeFeeRulesJson(), new TypeReference<Map<String, Long>>() {});
+            String requestedCollege = normalizeCollegeName(collegeName);
             return rules.entrySet().stream()
-                    .filter(entry -> entry.getKey().equalsIgnoreCase(collegeName.trim()) && entry.getValue() != null && entry.getValue() > 0)
+                    .filter(entry -> normalizeCollegeName(entry.getKey()).equals(requestedCollege)
+                            && entry.getValue() != null && entry.getValue() > 0)
                     .map(Map.Entry::getValue)
                     .findFirst()
                     .orElse(defaultFee);
@@ -131,5 +133,10 @@ public class EnrollmentService {
             return defaultFee;
         }
     }
+
+    private String normalizeCollegeName(String value) {
+        return value == null ? "" : value.trim().replaceAll("\\s+", " ").toLowerCase();
+    }
+
     private String normalizeWorkMode(String mode) { if (mode == null) return "HYBRID"; return switch (mode.trim().toUpperCase()) { case "REMOTE", "ONSITE", "HYBRID" -> mode.trim().toUpperCase(); default -> throw new IllegalArgumentException("Choose Hybrid, Remote, or Onsite work mode"); }; }
 }

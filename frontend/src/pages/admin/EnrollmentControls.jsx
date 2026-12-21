@@ -37,7 +37,23 @@ function EnrollmentControls() {
             collegeRules.forEach(row => {
                 if (row.college && Number(row.fee) > 0) collegeFeeRules[row.college] = Math.round(Number(row.fee) * 100);
             });
-            await api.put("/admin/enrollment-settings", { ...settings, applicationFeePaise: Math.round(Number(settings.applicationFeePaise) * 100), collegeFeeRules });
+            const response = await api.put("/admin/enrollment-settings", {
+                ...settings,
+                applicationFeePaise: Math.round(Number(settings.applicationFeePaise) * 100),
+                collegeFeeRules
+            });
+            const saved = response.data || {};
+            setSettings(current => ({
+                ...current,
+                ...saved,
+                applicationFeePaise: Number(saved.applicationFeePaise || 0) / 100,
+                razorpayKeyId: "",
+                razorpayKeySecret: ""
+            }));
+            setCollegeRules(Object.entries(saved.collegeFeeRules || {}).map(([college, feePaise]) => ({
+                college,
+                fee: Number(feePaise || 0) / 100
+            })));
             toast.success("Enrollment controls saved");
         } catch (e) {
             toast.error(e.response?.data?.message || "Could not save controls");

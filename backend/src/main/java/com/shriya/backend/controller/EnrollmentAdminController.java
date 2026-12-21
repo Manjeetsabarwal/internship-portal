@@ -37,7 +37,7 @@ public class EnrollmentAdminController {
         s.setRazorpayMode("LIVE".equalsIgnoreCase(request.getRazorpayMode()) ? "LIVE" : "SANDBOX");
         if (request.getRazorpayKeyId() != null && !request.getRazorpayKeyId().isBlank()) s.setRazorpayKeyIdEncrypted(cryptoService.encrypt(request.getRazorpayKeyId().trim()));
         if (request.getRazorpayKeySecret() != null && !request.getRazorpayKeySecret().isBlank()) s.setRazorpayKeySecretEncrypted(cryptoService.encrypt(request.getRazorpayKeySecret().trim()));
-        s.setCollegeFeeRulesJson(writeCollegeFeeRules(request.getCollegeFeeRules()));
+        if (request.getCollegeFeeRules() != null) s.setCollegeFeeRulesJson(writeCollegeFeeRules(request.getCollegeFeeRules()));
         s.setSessionName(request.getSessionName()); s.setCompletionDate(request.getCompletionDate());
         settingsService.save(s);
         return updateResponse(s);
