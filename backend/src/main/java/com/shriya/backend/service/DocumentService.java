@@ -21,6 +21,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
@@ -60,6 +61,30 @@ public class DocumentService {
         return build(record);
     }
 
+    @Transactional
+    public DocumentResponse regenerateAcceptance(Long userId) {
+        StudentRegistration registration = validRegistration(userId);
+        DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), DocumentType.ACCEPTANCE_LETTER)
+                .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.ACCEPTANCE_LETTER)));
+        try {
+            if (record.getFilePath() != null) Files.deleteIfExists(Paths.get(record.getFilePath()));
+            record.setStatus(DocumentStatus.PROCESSING);
+            record.setErrorMessage(null);
+            record.setUpdatedAt(LocalDateTime.now());
+            documentRepository.save(record);
+            record.setFilePath(pdfService.create(record));
+            record.setStatus(DocumentStatus.COMPLETED);
+            record.setUpdatedAt(LocalDateTime.now());
+            documentRepository.save(record);
+            return build(record);
+        } catch (Exception ex) {
+            record.setStatus(DocumentStatus.FAILED);
+            record.setErrorMessage(ex.getMessage());
+            record.setUpdatedAt(LocalDateTime.now());
+            documentRepository.save(record);
+            throw new IllegalStateException("Could not regenerate acceptance letter PDF", ex);
+        }
+    }
     @Transactional
     public DocumentBatchResponse startCertificateBatch() {
         List<StudentRegistration> students = registrationRepository.findByStatusAndPaymentStatus(RegistrationStatus.ACTIVE, PaymentStatus.PAID,

@@ -20,6 +20,9 @@ public class DocumentController {
     @PostMapping("/acceptance/{userId}")
     public DocumentResponse acceptance(@PathVariable Long userId) { return service.generateAcceptance(userId); }
 
+    @PostMapping("/acceptance/{userId}/regenerate")
+    public DocumentResponse regenerateAcceptance(@PathVariable Long userId) { return service.regenerateAcceptance(userId); }
+
     @GetMapping("/my/{userId}")
     public List<DocumentResponse> mine(@PathVariable Long userId) { return service.myDocuments(userId); }
 

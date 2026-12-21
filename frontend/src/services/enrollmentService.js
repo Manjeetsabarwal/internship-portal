@@ -8,3 +8,4 @@ export const createGoogleEnrollmentOrder = (data) => api.post("/enrollment/googl
 export const verifyEnrollmentPayment = (data) => api.post("/enrollment/verify", data);
 export const getMyDocuments = (userId) => api.get(`/documents/my/${userId}`);
 export const generateAcceptanceLetter = (userId) => api.post(`/documents/acceptance/${userId}`);
+export const regenerateAcceptanceLetter = (userId) => api.post(`/documents/acceptance/${userId}/regenerate`);
