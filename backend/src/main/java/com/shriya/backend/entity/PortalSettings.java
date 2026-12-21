@@ -64,6 +64,8 @@ public class PortalSettings {
     @Column(columnDefinition = "TEXT")
     private String ncplAcceptanceContent;
 
+    private Integer letterheadTopGapPoints;
+
     @Column(columnDefinition = "TEXT")
     private String mvaCertificateContent;
 

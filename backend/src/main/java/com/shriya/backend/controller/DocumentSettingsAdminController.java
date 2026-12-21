@@ -32,6 +32,7 @@ public class DocumentSettingsAdminController {
         s.setNcplAcceptanceContent(request.getNcplAcceptanceContent());
         s.setMvaCertificateContent(request.getMvaCertificateContent());
         s.setNcplCertificateContent(request.getNcplCertificateContent());
+        s.setLetterheadTopGapPoints(request.getLetterheadTopGapPoints());
         settingsService.save(s);
         return Response.from(s);
     }
@@ -43,6 +44,7 @@ public class DocumentSettingsAdminController {
         private String ncplAcceptanceContent;
         private String mvaCertificateContent;
         private String ncplCertificateContent;
+        private Integer letterheadTopGapPoints;
     }
 
     @Getter
@@ -60,11 +62,12 @@ public class DocumentSettingsAdminController {
             response.setNcplAcceptanceContent(s.getNcplAcceptanceContent());
             response.setMvaCertificateContent(s.getMvaCertificateContent());
             response.setNcplCertificateContent(s.getNcplCertificateContent());
+            response.setLetterheadTopGapPoints(s.getLetterheadTopGapPoints());
             response.setMvaLetterheadPath(s.getMvaLetterheadPath());
             response.setNcplLetterheadPath(s.getNcplLetterheadPath());
             response.setMvaCertificateTemplatePath(s.getMvaCertificateTemplatePath());
             response.setNcplCertificateTemplatePath(s.getNcplCertificateTemplatePath());
-            response.setVariables(List.of("${studentName}", "${email}", "${registrationNumber}", "${university}", "${college}", "${academicCourse}", "${department}", "${semester}", "${academicSession}", "${rollNumber}", "${organization}", "${topic}", "${workMode}", "${issueDate}", "${allotmentLetterId}", "${documentId}", "${verificationUrl}"));
+            response.setVariables(List.of("${studentName}", "${email}", "${registrationNumber}", "${university}", "${college}", "${academicCourse}", "${universityRollNumber}", "${department}", "${semester}", "${academicSession}", "${rollNumber}", "${organization}", "${topic}", "${workMode}", "${referenceNumber}", "${letterNumber}", "${issueDate}", "${allotmentLetterId}", "${documentId}", "${verificationUrl}"));
             return response;
         }
     }

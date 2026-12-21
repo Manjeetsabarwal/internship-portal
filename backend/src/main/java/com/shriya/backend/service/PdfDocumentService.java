@@ -64,36 +64,67 @@ public class PdfDocumentService {
                 : (mva ? settings.getMvaCertificateContent() : settings.getNcplCertificateContent());
 
         try (OutputStream stream = Files.newOutputStream(output)) {
-            Document document = new Document(PageSize.A4, 50, 50, 48, 48);
+            int topGap = settings.getLetterheadTopGapPoints() == null ? 150 : Math.max(48, settings.getLetterheadTopGapPoints());
+            Document document = new Document(PageSize.A4, 50, 50, acceptance ? topGap : 48, 48);
             PdfWriter writer = PdfWriter.getInstance(document, stream);
             document.open();
             addLetterhead(writer, template);
 
-            Font headingFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, Font.NORMAL, new java.awt.Color(15, 23, 42));
-            Paragraph heading = new Paragraph(acceptance ? "INTERNSHIP ACCEPTANCE LETTER" : "INTERNSHIP COMPLETION CERTIFICATE", headingFont);
-            heading.setAlignment(Element.ALIGN_CENTER);
-            document.add(heading);
-            document.add(new Paragraph("\n"));
-            if (acceptance) { document.add(new Paragraph("Letter No.: " + letterNumber(student, record), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); document.add(new Paragraph("Reference No.: " + referenceNumber(student, record), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); document.add(new Paragraph("Date: " + record.getIssuedAt(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); }
-            document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
-            addConfiguredContent(document, configuredContent, defaultContent(acceptance), variables(record, student));
-            document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
-            document.add(new Paragraph("Organisation: " + student.getProgram().getProvider(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-            document.add(new Paragraph("Internship topic: " + student.getProgram().getTitle(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-            document.add(new Paragraph("Registration number: " + safe(student.getRegistrationNumber()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-            document.add(new Paragraph("Work mode: " + safe(student.getWorkMode()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-            document.add(new Paragraph("Issue date: " + record.getIssuedAt() + "    Valid until: " + record.getExpiresAt(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-            document.add(new Paragraph("\nThis verification record is available for three months from the common internship completion date.", FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9)));
-            Image qr = Image.getInstance(qrPng(record));
-            qr.scaleAbsolute(120, 120);
-            qr.setAlignment(Element.ALIGN_RIGHT);
-            document.add(qr);
-            document.add(new Paragraph("Scan to verify: " + settings.getPortalName(), FontFactory.getFont(FontFactory.HELVETICA, 8)));
+            if (acceptance) {
+                addAcceptanceLetter(document, record, student, configuredContent);
+            } else {
+                Font headingFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, Font.NORMAL, new java.awt.Color(15, 23, 42));
+                Paragraph heading = new Paragraph("INTERNSHIP COMPLETION CERTIFICATE", headingFont);
+                heading.setAlignment(Element.ALIGN_CENTER);
+                document.add(heading);
+                document.add(new Paragraph("\n"));
+                document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
+                addConfiguredContent(document, configuredContent, defaultContent(false), variables(record, student));
+                document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
+                document.add(new Paragraph("Organisation: " + student.getProgram().getProvider(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Internship topic: " + student.getProgram().getTitle(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Registration number: " + safe(student.getRegistrationNumber()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Work mode: " + safe(student.getWorkMode()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Issue date: " + record.getIssuedAt() + "    Valid until: " + record.getExpiresAt(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                addQr(document, record, settings);
+            }
             document.close();
         }
         return output.toString();
     }
 
+    private void addAcceptanceLetter(Document document, DocumentRecord record, StudentRegistration student, String configuredContent) throws Exception {
+        Font title = FontFactory.getFont(FontFactory.TIMES_BOLD, 18, Font.NORMAL, java.awt.Color.BLACK);
+        Paragraph heading = new Paragraph("INTERNSHIP ACCEPTANCE LETTER", title);
+        heading.setAlignment(Element.ALIGN_CENTER);
+        document.add(heading);
+        document.add(new Paragraph("\n"));
+        Font label = FontFactory.getFont(FontFactory.TIMES_BOLD, 11, Font.NORMAL, java.awt.Color.BLACK);
+        Font text = FontFactory.getFont(FontFactory.TIMES, 11, Font.NORMAL, java.awt.Color.BLACK);
+        document.add(new Paragraph("Letter No.          : " + letterNumber(student, record), label));
+        document.add(new Paragraph("Reference No.      : " + referenceNumber(student, record), label));
+        document.add(new Paragraph("Date                : " + record.getIssuedAt().format(DateTimeFormatter.ofPattern("dd / MM / yyyy")), label));
+        document.add(new Paragraph("\nTo", text));
+        document.add(new Paragraph("__________________________________________________  (" + safe(student.getFullName()) + ")", text));
+        document.add(new Paragraph("__________________________________________________  (" + safe(student.getRegistrationNumber()) + ")", text));
+        document.add(new Paragraph("__________________________________________________  (" + safe(student.getCollegeName()) + ")", text));
+        document.add(new Paragraph("\nDear Candidate,", text));
+        String body = configuredContent == null || configuredContent.isBlank() ? "We are pleased to accept your application and offer you internship at our organization.\nOur Organization Satisfy all the requirement as provided in the “LNMU Guidelines for Undergraduate Programmes.”\n\nWe appreciate your interest in our organization." : replaceVariables(configuredContent, variables(record, student));
+        for (String line : body.split("\\R")) if (!line.isBlank()) document.add(new Paragraph(line, text));
+        document.add(new Paragraph("\nThank You.", text));
+        document.add(new Paragraph("\n\nSupervisor / Head of IPO", text));
+        document.add(new Paragraph("\n(Signature & seal)", text));
+        addQr(document, record, settingsService.get());
+    }
+
+    private void addQr(Document document, DocumentRecord record, PortalSettings settings) throws Exception {
+        document.add(new Paragraph("\n"));
+        Image qr = Image.getInstance(qrPng(record));
+        qr.scaleAbsolute(105, 105);
+        qr.setAlignment(Element.ALIGN_RIGHT);
+        document.add(qr);
+        document.add(new Paragraph("Scan to verify: " + settings.getPortalName(), FontFactory.getFont(FontFactory.HELVETICA, 8)));
+    }
     private String defaultContent(boolean acceptance) {
         return acceptance
                 ? "We are pleased to accept ${studentName} for the internship topic ${topic} with ${organization}. The internship will be undertaken in ${workMode} mode."
