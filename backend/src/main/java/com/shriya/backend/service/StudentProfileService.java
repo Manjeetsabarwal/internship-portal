@@ -36,6 +36,7 @@ public class StudentProfileService {
                 .skills(request.getSkills())
                 .resumeUrl(request.getResumeUrl())
                 .bio(request.getBio())
+                .consentLetterData(request.getConsentLetterData())
                 .build();
 
         profileRepository.save(profile);
@@ -63,6 +64,7 @@ public String updateProfile(Long userId, StudentProfileRequest request) {
     profile.setSkills(request.getSkills());
     profile.setResumeUrl(request.getResumeUrl());
     profile.setBio(request.getBio());
+    profile.setConsentLetterData(request.getConsentLetterData());
 
     profileRepository.save(profile);
 
@@ -101,7 +103,10 @@ public int getProfileCompletion(Long userId) {
     if (profile.getBio() != null && !profile.getBio().isBlank())
         completed++;
 
-    return (completed * 100) / 8;
+    if (profile.getConsentLetterData() != null && !profile.getConsentLetterData().isBlank())
+        completed++;
+
+    return (completed * 100) / 9;
 
 }
 

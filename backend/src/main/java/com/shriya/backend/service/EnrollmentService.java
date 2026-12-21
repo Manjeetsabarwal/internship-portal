@@ -1,6 +1,8 @@
 package com.shriya.backend.service;
 
 import com.shriya.backend.dto.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shriya.backend.entity.*;
 import com.shriya.backend.enums.PaymentStatus;
 import com.shriya.backend.enums.RegistrationStatus;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Service @RequiredArgsConstructor
 public class EnrollmentService {
@@ -25,6 +28,7 @@ public class EnrollmentService {
     private final RazorpayService razorpayService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public PaymentOrderResponse createOrder(EnrollmentRequest request) {
@@ -43,7 +47,7 @@ public class EnrollmentService {
         }
         InternshipProgram program = programRepository.findById(request.getProgramId()).filter(InternshipProgram::getActive).orElseThrow(() -> new IllegalArgumentException("Select a valid internship topic"));
         PortalSettings settings = settingsService.get();
-        long amount = settings.getApplicationFeePaise() == null ? 0 : settings.getApplicationFeePaise();
+        long amount = resolveFeePaise(settings, request.getCollegeName());
         if (amount <= 0) throw new IllegalStateException("Admin has not configured the internship fee yet");
         registration.setFullName(request.getFullName().trim());
         registration.setPhone(request.getPhone());
@@ -81,7 +85,7 @@ public class EnrollmentService {
         if (registration.getStatus() == RegistrationStatus.ACTIVE && registration.getUser() != null) return response(registration);
         PortalSettings settings = settingsService.get(); LocalDate completion = settings.getCompletionDate(); LocalDate expires = completion == null ? null : completion.plusMonths(3);
         User user = userRepository.save(User.builder().fullName(registration.getFullName()).email(registration.getEmail()).password(registration.getPasswordHash()).role(Role.STUDENT).createdAt(LocalDateTime.now()).build());
-        StudentProfile profile = StudentProfile.builder().user(user).fullName(registration.getFullName()).phone(registration.getPhone()).college(registration.getCollegeName()).degree(registration.getAcademicCourse()).universityName(registration.getUniversityName()).academicCourse(registration.getAcademicCourse()).department(registration.getDepartment()).semester(registration.getSemester()).academicSession(registration.getAcademicSession()).rollNumber(registration.getRollNumber()).skills("").resumeUrl("").bio("").build();
+        StudentProfile profile = StudentProfile.builder().user(user).fullName(registration.getFullName()).phone(registration.getPhone()).college(registration.getCollegeName()).degree(registration.getAcademicCourse()).universityName(registration.getUniversityName()).academicCourse(registration.getAcademicCourse()).department(registration.getDepartment()).semester(registration.getSemester()).academicSession(registration.getAcademicSession()).rollNumber(registration.getRollNumber()).skills("").resumeUrl("").bio("").consentLetterData(registration.getConsentLetterData()).build();
         profileRepository.save(profile);
         registration.setUser(user); registration.setPaymentStatus(PaymentStatus.PAID); registration.setStatus(RegistrationStatus.ACTIVE); registration.setRazorpayPaymentId(request.getRazorpayPaymentId()); registration.setCompletionDate(completion); registration.setExpiresAt(expires); registration.setUpdatedAt(LocalDateTime.now()); registrationRepository.save(registration);
         String registrationNumber = String.format("%05d", 11110 + registration.getId()); registration.setRegistrationNumber(registrationNumber); profile.setRegistrationNumber(registrationNumber); profileRepository.save(profile); registrationRepository.save(registration);
@@ -89,6 +93,20 @@ public class EnrollmentService {
     }
     public EnrollmentResponse current(Long userId) { return response(registrationRepository.findByUserId(userId).orElseThrow(() -> new IllegalArgumentException("Enrollment not found"))); }
     private EnrollmentResponse response(StudentRegistration registration) { return EnrollmentResponse.builder().token(jwtService.generateToken(registration.getEmail())).userId(registration.getUser() == null ? null : registration.getUser().getId()).fullName(registration.getFullName()).role(Role.STUDENT.name()).registrationNumber(registration.getRegistrationNumber()).message("Payment verified and account activated").build(); }
-    private void validate(EnrollmentRequest r) { if (r.getFullName() == null || r.getFullName().isBlank() || r.getEmail() == null || r.getEmail().isBlank() || r.getPassword() == null || r.getPassword().length() < 8 || r.getProgramId() == null || r.getUniversityName() == null || r.getUniversityName().isBlank() || r.getCollegeName() == null || r.getCollegeName().isBlank() || r.getAcademicCourse() == null || r.getAcademicCourse().isBlank() || r.getUniversityRollNumber() == null || r.getUniversityRollNumber().isBlank() || r.getConsentLetterData() == null || r.getConsentLetterData().isBlank()) throw new IllegalArgumentException("Complete all required enrollment fields; password must be at least 8 characters"); }
+    private void validate(EnrollmentRequest r) { if (r.getFullName() == null || r.getFullName().isBlank() || r.getEmail() == null || r.getEmail().isBlank() || r.getPassword() == null || r.getPassword().length() < 8 || r.getProgramId() == null || r.getUniversityName() == null || r.getUniversityName().isBlank() || r.getCollegeName() == null || r.getCollegeName().isBlank() || r.getAcademicCourse() == null || r.getAcademicCourse().isBlank() || r.getUniversityRollNumber() == null || r.getUniversityRollNumber().isBlank()) throw new IllegalArgumentException("Complete all required enrollment fields; password must be at least 8 characters"); }
+    private long resolveFeePaise(PortalSettings settings, String collegeName) {
+        long defaultFee = settings.getApplicationFeePaise() == null ? 0 : settings.getApplicationFeePaise();
+        if (collegeName == null || collegeName.isBlank() || settings.getCollegeFeeRulesJson() == null || settings.getCollegeFeeRulesJson().isBlank()) return defaultFee;
+        try {
+            Map<String, Long> rules = objectMapper.readValue(settings.getCollegeFeeRulesJson(), new TypeReference<Map<String, Long>>() {});
+            return rules.entrySet().stream()
+                    .filter(entry -> entry.getKey().equalsIgnoreCase(collegeName.trim()) && entry.getValue() != null && entry.getValue() > 0)
+                    .map(Map.Entry::getValue)
+                    .findFirst()
+                    .orElse(defaultFee);
+        } catch (Exception ignored) {
+            return defaultFee;
+        }
+    }
     private String normalizeWorkMode(String mode) { if (mode == null) return "HYBRID"; return switch (mode.trim().toUpperCase()) { case "REMOTE", "ONSITE", "HYBRID" -> mode.trim().toUpperCase(); default -> throw new IllegalArgumentException("Choose Hybrid, Remote, or Onsite work mode"); }; }
 }

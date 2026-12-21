@@ -13,4 +13,5 @@ public class StudentProfileRequest {
     private String skills;
     private String resumeUrl;
     private String bio;
+    private String consentLetterData;
 }

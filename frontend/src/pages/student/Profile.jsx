@@ -47,7 +47,8 @@ function Profile() {
         graduationYear: "",
         skills: "",
         resumeUrl: "",
-        bio: ""
+        bio: "",
+        consentLetterData: ""
     });
 
     // Profile Photo State
@@ -208,6 +209,40 @@ function Profile() {
         }
     }
 
+    async function handleConsentUpload(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+            toast.error("Please select a PDF or image consent letter.");
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            toast.error("Consent letter must be smaller than 10MB.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            const next = { ...formData, consentLetterData: reader.result };
+            setFormData(next);
+            try {
+                setSaving(true);
+                if (isNewProfile) {
+                    await createProfile(userId, next);
+                    setIsNewProfile(false);
+                } else {
+                    await updateProfile(userId, next);
+                }
+                toast.success("College consent letter saved to your profile.");
+                await loadProfileData();
+            } catch (error) {
+                console.error("Failed to save consent letter", error);
+                toast.error("Consent letter upload failed.");
+            } finally {
+                setSaving(false);
+            }
+        };
+        reader.readAsDataURL(file);
+    }
     // Avatar Upload & Remove Handlers
     function handleAvatarUpload(e) {
         const file = e.target.files[0];
@@ -901,6 +936,14 @@ function Profile() {
                                 )}
                             </div>
 
+                            {/* College consent letter */}
+                            <div className="border-t border-slate-100 pt-3.5 space-y-3">
+                                <div>
+                                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">College consent letter</label>
+                                    <p className="mt-1 text-xs text-slate-500">{formData.consentLetterData ? "Consent letter is saved in your profile. You can replace it below." : "Upload the consent letter issued by your college to complete your profile."}</p>
+                                </div>
+                                <input type="file" accept="application/pdf,image/*" onChange={handleConsentUpload} className="block w-full text-xs text-slate-500 file:mr-2.5 file:rounded-md file:border file:border-slate-200 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-50 file:cursor-pointer" />
+                            </div>
                             {/* Upload / Replace Form */}
                             <div className="border-t border-slate-100 pt-3.5 space-y-3">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">

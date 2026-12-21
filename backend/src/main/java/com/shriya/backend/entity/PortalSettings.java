@@ -40,6 +40,9 @@ public class PortalSettings {
 
     private Long applicationFeePaise;
 
+    @Column(columnDefinition = "TEXT")
+    private String collegeFeeRulesJson;
+
     private String razorpayMode;
 
     @Column(length = 2048)

@@ -56,4 +56,8 @@ public class StudentProfile {
     private String rollNumber;
 
     private String registrationNumber;
+
+    @Lob
+    @Column(columnDefinition = "TEXT")
+    private String consentLetterData;
 }
