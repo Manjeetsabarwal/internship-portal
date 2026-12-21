@@ -11,6 +11,10 @@ import com.lowagie.text.FontFactory;
 import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfContentByte;
 import com.lowagie.text.pdf.PdfWriter;
 import com.shriya.backend.entity.DocumentRecord;
@@ -105,16 +109,28 @@ public class PdfDocumentService {
         document.add(new Paragraph("Reference No.      : " + referenceNumber(student, record), label));
         document.add(new Paragraph("Date                : " + record.getIssuedAt().format(DateTimeFormatter.ofPattern("dd / MM / yyyy")), label));
         document.add(new Paragraph("\nTo", text));
-        document.add(new Paragraph("__________________________________________________  (" + safe(student.getFullName()) + ")", text));
-        document.add(new Paragraph("__________________________________________________  (" + safe(student.getRegistrationNumber()) + ")", text));
-        document.add(new Paragraph("__________________________________________________  (" + safe(student.getCollegeName()) + ")", text));
+        addRecipientField(document, safe(student.getFullName()), text);
+        addRecipientField(document, safe(student.getRegistrationNumber()), text);
+        addRecipientField(document, safe(student.getCollegeName()), text);
         document.add(new Paragraph("\nDear Candidate,", text));
         String body = configuredContent == null || configuredContent.isBlank() ? "We are pleased to accept your application and offer you internship at our organization.\nOur Organization Satisfy all the requirement as provided in the “LNMU Guidelines for Undergraduate Programmes.”\n\nWe appreciate your interest in our organization." : replaceVariables(configuredContent, variables(record, student));
         for (String line : body.split("\\R")) if (!line.isBlank()) document.add(new Paragraph(line, text));
         document.add(new Paragraph("\nThank You.", text));
-        document.add(new Paragraph("\n\nSupervisor / Head of IPO", text));
-        document.add(new Paragraph("\n(Signature & seal)", text));
         addQr(document, record, settingsService.get());
+    }
+
+    private void addRecipientField(Document document, String value, Font text) throws Exception {
+        PdfPTable table = new PdfPTable(1);
+        table.setWidthPercentage(100);
+        PdfPCell cell = new PdfPCell(new Phrase(value, text));
+        cell.setBorder(Rectangle.BOTTOM);
+        cell.setBorderWidthBottom(0.6f);
+        cell.setPaddingTop(2);
+        cell.setPaddingBottom(5);
+        cell.setPaddingLeft(0);
+        cell.setPaddingRight(0);
+        table.addCell(cell);
+        document.add(table);
     }
 
     private void addQr(Document document, DocumentRecord record, PortalSettings settings) throws Exception {
@@ -170,7 +186,10 @@ public class PdfDocumentService {
     }
 
     private String topicCode(StudentRegistration student) { String code = student.getProgram().getCode(); if (code == null || code.isBlank()) return "XX"; String value = code.contains("-") ? code.substring(code.lastIndexOf("-") + 1) : code; return value.length() >= 2 ? value.substring(0, 2).toUpperCase() : value.toUpperCase(); }
-    private String registrationDigits(StudentRegistration student) { return safe(student.getRegistrationNumber()).replaceAll("\\D", ""); }
+    private String registrationDigits(StudentRegistration student) {
+        String digits = safe(student.getRegistrationNumber()).replaceAll("\\D", "");
+        return digits.length() > 5 ? digits.substring(digits.length() - 5) : digits;
+    }
     private String referenceNumber(StudentRegistration student, DocumentRecord record) { return "INT/" + topicCode(student) + "/" + registrationDigits(student) + "/" + record.getIssuedAt().format(DateTimeFormatter.ofPattern("yyMMdd")); }
     private String letterNumber(StudentRegistration student, DocumentRecord record) { return registrationDigits(student) + "/" + record.getIssuedAt().format(DateTimeFormatter.ofPattern("yydd")) + "-" + topicCode(student) + "/INT-NCPL"; }
 
