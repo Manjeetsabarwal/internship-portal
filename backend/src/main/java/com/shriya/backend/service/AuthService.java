@@ -82,8 +82,7 @@ studentProfileRepository.save(profile);
 
     public AuthResponse login(LoginRequest request) {
 
-    User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+    User user = request.getEmail().contains("@") ? userRepository.findByEmail(request.getEmail().trim().toLowerCase()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password")) : registrationRepository.findByPhone(request.getEmail().trim()).map(com.shriya.backend.entity.StudentRegistration::getUser).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"));
 
     registrationRepository.findByUserId(user.getId()).ifPresent(registration -> {
         if (registration.getStatus() == RegistrationStatus.EXPIRED) {

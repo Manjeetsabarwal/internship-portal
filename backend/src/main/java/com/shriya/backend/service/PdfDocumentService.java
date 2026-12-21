@@ -74,6 +74,7 @@ public class PdfDocumentService {
             heading.setAlignment(Element.ALIGN_CENTER);
             document.add(heading);
             document.add(new Paragraph("\n"));
+            if (acceptance) { document.add(new Paragraph("Letter No.: " + letterNumber(student, record), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); document.add(new Paragraph("Reference No.: " + referenceNumber(student, record), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); document.add(new Paragraph("Date: " + record.getIssuedAt(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11))); }
             document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
             addConfiguredContent(document, configuredContent, defaultContent(acceptance), variables(record, student));
             document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
@@ -124,6 +125,9 @@ public class PdfDocumentService {
                 Map.entry("${semester}", safe(student.getSemester())),
                 Map.entry("${academicSession}", safe(student.getAcademicSession())),
                 Map.entry("${rollNumber}", safe(student.getRollNumber())),
+                Map.entry("${universityRollNumber}", safe(student.getUniversityRollNumber())),
+                Map.entry("${referenceNumber}", referenceNumber(student, record)),
+                Map.entry("${letterNumber}", letterNumber(student, record)),
                 Map.entry("${organization}", safe(student.getProgram().getProvider())),
                 Map.entry("${topic}", safe(student.getProgram().getTitle())),
                 Map.entry("${workMode}", safe(student.getWorkMode())),
@@ -133,6 +137,11 @@ public class PdfDocumentService {
                 Map.entry("${verificationUrl}", publicBaseUrl + "/verify/" + record.getDocumentId())
         );
     }
+
+    private String topicCode(StudentRegistration student) { String code = student.getProgram().getCode(); if (code == null || code.isBlank()) return "XX"; String value = code.contains("-") ? code.substring(code.lastIndexOf("-") + 1) : code; return value.length() >= 2 ? value.substring(0, 2).toUpperCase() : value.toUpperCase(); }
+    private String registrationDigits(StudentRegistration student) { return safe(student.getRegistrationNumber()).replaceAll("\\D", ""); }
+    private String referenceNumber(StudentRegistration student, DocumentRecord record) { return "INT/" + topicCode(student) + "/" + registrationDigits(student) + "/" + record.getIssuedAt().format(DateTimeFormatter.ofPattern("yyMMdd")); }
+    private String letterNumber(StudentRegistration student, DocumentRecord record) { return registrationDigits(student) + "/" + record.getIssuedAt().format(DateTimeFormatter.ofPattern("yydd")) + "-" + topicCode(student) + "/INT-NCPL"; }
 
     private String replaceVariables(String text, Map<String, String> variables) {
         String result = text;

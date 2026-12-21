@@ -16,6 +16,8 @@ public class EnrollmentRequest {
     private String semester;
     private String academicSession;
     private String rollNumber;
+    private String universityRollNumber;
+    private String consentLetterData;
     private Long programId;
     private String authProvider;
     private String googleSubject;

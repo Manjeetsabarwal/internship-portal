@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface StudentRegistrationRepository extends JpaRepository<StudentRegistration, Long> {
-    Optional<StudentRegistration> findByEmailIgnoreCase(String email);
+    Optional<StudentRegistration> findByEmailIgnoreCase(String email);`r`n    Optional<StudentRegistration> findByPhone(String phone);
     Optional<StudentRegistration> findByRazorpayOrderId(String orderId);
     Optional<StudentRegistration> findByUserId(Long userId);
     List<StudentRegistration> findByStatusAndPaymentStatus(RegistrationStatus status, PaymentStatus paymentStatus, Pageable pageable);
