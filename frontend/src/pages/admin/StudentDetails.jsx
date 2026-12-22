@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
-import { getStudent } from "../../services/studentAdminService";
-import { ChevronLeft, GraduationCap, Calendar, Phone, Mail, FileText, Download } from "lucide-react";
+import { getStudent, resetStudentPassword, generateStudentAcceptanceLetter } from "../../services/studentAdminService";
+import { API_BASE_URL } from "../../services/api";
+import { ChevronLeft, GraduationCap, Calendar, Phone, Mail, FileText, Download, KeyRound, FileCheck2 } from "lucide-react";
+import toast from "react-hot-toast";
 
 function StudentDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
     const [student, setStudent] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [newPassword, setNewPassword] = useState("");
+    const [resetting, setResetting] = useState(false);
+    const [generating, setGenerating] = useState(false);
 
     useEffect(() => {
         loadStudent();
@@ -24,6 +29,23 @@ function StudentDetails() {
         } finally {
             setLoading(false);
         }
+    }
+
+    async function resetPassword() {
+        if (newPassword.length < 8) return toast.error("Use a password of at least 8 characters");
+        try { setResetting(true); const response = await resetStudentPassword(id, newPassword); toast.success(response.data.message); setNewPassword(""); }
+        catch (error) { toast.error(error.response?.data?.message || "Could not reset student password"); }
+        finally { setResetting(false); }
+    }
+
+    async function generateAcceptance() {
+        try {
+            setGenerating(true);
+            const response = await generateStudentAcceptanceLetter(id);
+            if (response.data?.downloadUrl) window.open(`${API_BASE_URL}${response.data.downloadUrl.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
+            toast.success("Acceptance letter generated");
+        } catch (error) { toast.error(error.response?.data?.message || "Could not generate acceptance letter"); }
+        finally { setGenerating(false); }
     }
 
     if (loading || !student) {
@@ -176,6 +198,16 @@ function StudentDetails() {
                                     </span>
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+                            <h3 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-2">Admin support actions</h3>
+                            <p className="text-[11px] text-slate-500">Set a temporary password for the student. Existing passwords cannot be retrieved because they are securely hashed.</p>
+                            <div className="flex gap-2">
+                                <input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="New password (8+ chars)" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-teal-600" />
+                                <button onClick={resetPassword} disabled={resetting} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><KeyRound size={13} />{resetting ? "Saving..." : "Set password"}</button>
+                            </div>
+                            <button onClick={generateAcceptance} disabled={generating} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"><FileCheck2 size={14} />{generating ? "Generating..." : "Generate acceptance letter"}</button>
                         </div>
                     </div>
                 </div>

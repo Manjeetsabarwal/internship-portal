@@ -5,3 +5,9 @@ export const getStudents = () =>
 
 export const getStudent = (id) =>
     api.get(`/admin/students/${id}`);
+
+export const resetStudentPassword = (id, newPassword) =>
+    api.post(`/admin/students/${id}/password`, { newPassword });
+
+export const generateStudentAcceptanceLetter = (id) =>
+    api.post(`/admin/students/${id}/acceptance-letter`);
