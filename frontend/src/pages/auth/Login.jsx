@@ -153,6 +153,12 @@ function Login() {
                         </Link>
                     </div>
 
+                    <div className="mt-4 text-center">
+                        <Link to="/recover-password" className="font-semibold text-teal-700 hover:underline">
+                            Forgot password / Recover account
+                        </Link>
+                    </div>
+
                     <div className="mt-4 border-t border-zinc-100 pt-4 text-center">
                         <Link
                             to="/admin/login"

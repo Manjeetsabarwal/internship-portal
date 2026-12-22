@@ -6,11 +6,13 @@ import LatestInternships from "../../components/dashboard/LatestInternships";
 import RecentApplications from "../../components/dashboard/RecentApplications";
 import ProfileCompletion from "../../components/dashboard/ProfileCompletion";
 import QuickActions from "../../components/dashboard/QuickActions";
+import AcceptanceLetterCTA from "../../components/dashboard/AcceptanceLetterCTA";
 
 function Dashboard() {
     return (
         <DashboardLayout>
             <div className="space-y-4">
+                <AcceptanceLetterCTA />
                 {/* Header Welcome Banner */}
                 <WelcomeBanner />
 
