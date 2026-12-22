@@ -90,7 +90,7 @@ studentProfileRepository.save(profile);
         User user = registration.flatMap(item -> Optional.ofNullable(item.getUser()))
                 .orElseGet(() -> identifier.contains("@")
                         ? userRepository.findByEmail(identifier.toLowerCase()).orElse(null)
-                        : null);
+                        : findUserByPhone(identifier));
         if (user == null) throw new RuntimeException("Invalid email/phone or password");
 
         if (registration.isPresent() && registration.get().getStatus() == RegistrationStatus.EXPIRED) {
@@ -123,5 +123,13 @@ studentProfileRepository.save(profile);
         if (phone == null) return "";
         String digits = phone.replaceAll("\\D", "");
         return digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
+    }
+
+    private User findUserByPhone(String phone) {
+        String normalized = normalizePhone(phone);
+        return userRepository.findAll().stream()
+                .filter(item -> item.getStudentProfile() != null
+                        && normalized.equals(normalizePhone(item.getStudentProfile().getPhone())))
+                .findFirst().orElse(null);
     }
 }

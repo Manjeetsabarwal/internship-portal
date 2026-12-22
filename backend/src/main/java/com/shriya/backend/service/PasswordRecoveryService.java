@@ -2,7 +2,10 @@ package com.shriya.backend.service;
 
 import com.shriya.backend.dto.PasswordResetRequest;
 import com.shriya.backend.entity.StudentRegistration;
+import com.shriya.backend.entity.StudentProfile;
+import com.shriya.backend.entity.User;
 import com.shriya.backend.repository.StudentRegistrationRepository;
+import com.shriya.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PasswordRecoveryService {
     private final StudentRegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
     @Transactional
@@ -30,15 +34,20 @@ public class PasswordRecoveryService {
 
         StudentRegistration registration = registrationRepository.findAll().stream()
                 .filter(candidate -> matchingDetails(candidate, email, phone, rollNumber, universityRollNumber) >= 2)
-                .findFirst().orElseThrow(this::invalidIdentity);
-        if (registration.getUser() == null) {
-            throw invalidIdentity();
+                .findFirst().orElse(null);
+        String encoded = passwordEncoder.encode(request.getNewPassword());
+        if (registration != null && registration.getUser() != null) {
+            registration.setPasswordHash(encoded);
+            registration.getUser().setPassword(encoded);
+            registrationRepository.save(registration);
+            return;
         }
 
-        String encoded = passwordEncoder.encode(request.getNewPassword());
-        registration.setPasswordHash(encoded);
-        registration.getUser().setPassword(encoded);
-        registrationRepository.save(registration);
+        User legacyUser = userRepository.findAll().stream()
+                .filter(candidate -> matchingLegacyDetails(candidate, email, phone, rollNumber) >= 2)
+                .findFirst().orElseThrow(this::invalidIdentity);
+        legacyUser.setPassword(encoded);
+        userRepository.save(legacyUser);
     }
 
     private IllegalArgumentException invalidIdentity() {
@@ -58,6 +67,20 @@ public class PasswordRecoveryService {
         int count = 0;
         for (String value : values) if (!value.isBlank()) count++;
         return count;
+    }
+
+    private int matchingLegacyDetails(User user, String email, String phone, String rollNumber) {
+        StudentProfile profile = user.getStudentProfile();
+        int matches = 0;
+        if (!email.isBlank() && email.equalsIgnoreCase(normalize(user.getEmail()))) matches++;
+        if (!phone.isBlank() && profile != null && normalizePhone(phone).equals(normalizePhone(profile.getPhone()))) matches++;
+        if (!rollNumber.isBlank() && profile != null && rollNumber.equalsIgnoreCase(normalize(profile.getRollNumber()))) matches++;
+        return matches;
+    }
+
+    private String normalizePhone(String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+        return digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
     }
 
     private String normalize(String value) {
