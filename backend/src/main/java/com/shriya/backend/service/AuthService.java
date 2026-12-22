@@ -82,16 +82,24 @@ studentProfileRepository.save(profile);
 
     public AuthResponse login(LoginRequest request) {
 
-    User user = request.getEmail().contains("@") ? userRepository.findByEmail(request.getEmail().trim().toLowerCase()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password")) : registrationRepository.findByPhone(request.getEmail().trim()).map(com.shriya.backend.entity.StudentRegistration::getUser).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"));
+    StudentRegistration registration = request.getEmail().contains("@")
+            ? registrationRepository.findByEmailIgnoreCase(request.getEmail().trim()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"))
+            : registrationRepository.findByPhone(request.getEmail().trim()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"));
+    User user = registration.getUser();
+    if (user == null) throw new RuntimeException("Invalid email/phone or password");
 
-    registrationRepository.findByUserId(user.getId()).ifPresent(registration -> {
-        if (registration.getStatus() == RegistrationStatus.EXPIRED) {
+    registrationRepository.findByUserId(user.getId()).ifPresent(activeRegistration -> {
+        if (activeRegistration.getStatus() == RegistrationStatus.EXPIRED) {
             throw new RuntimeException("This internship account expired after the 3-month verification window");
         }
     });
 
     if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-        throw new RuntimeException("Invalid email or password");
+        if (registration.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), registration.getPasswordHash())) {
+            throw new RuntimeException("Invalid email or password");
+        }
+        user.setPassword(registration.getPasswordHash());
+        userRepository.save(user);
     }
 
     String token = jwtService.generateToken(user.getEmail());

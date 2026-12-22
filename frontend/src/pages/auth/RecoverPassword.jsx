@@ -12,8 +12,7 @@ function RecoverPassword() {
     const update = event => setForm(current => ({ ...current, [event.target.name]: event.target.value }));
     const submit = async event => {
         event.preventDefault(); setMessage(""); setError("");
-        if (!form.email && !form.phone) return setError("Enter your registered email or phone number.");
-        if (!form.rollNumber && !form.universityRollNumber) return setError("Enter your college roll number or university roll number.");
+        if ([form.email, form.phone, form.rollNumber, form.universityRollNumber].filter(value => value.trim()).length < 2) return setError("Enter any 2 details: email, phone, college roll number or university roll number.");
         if (form.newPassword.length < 8) return setError("New password must be at least 8 characters.");
         if (form.newPassword !== form.confirmPassword) return setError("Passwords do not match.");
         setLoading(true);

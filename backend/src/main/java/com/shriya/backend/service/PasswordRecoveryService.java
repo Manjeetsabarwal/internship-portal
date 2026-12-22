@@ -21,25 +21,17 @@ public class PasswordRecoveryService {
         String rollNumber = normalize(request.getRollNumber());
         String universityRollNumber = normalize(request.getUniversityRollNumber());
 
-        if (email.isBlank() && phone.isBlank()) {
-            throw new IllegalArgumentException("Enter your registered email or phone number");
-        }
         if (request.getNewPassword() == null || request.getNewPassword().length() < 8) {
             throw new IllegalArgumentException("New password must be at least 8 characters");
         }
-        if (rollNumber.isBlank() && universityRollNumber.isBlank()) {
-            throw new IllegalArgumentException("Enter your college roll number or university roll number");
+        if (countNonBlank(email, phone, rollNumber, universityRollNumber) < 2) {
+            throw new IllegalArgumentException("Enter any 2 details: email, phone, college roll number or university roll number");
         }
 
-        StudentRegistration registration = email.isBlank()
-                ? registrationRepository.findByPhone(phone).orElseThrow(this::invalidIdentity)
-                : registrationRepository.findByEmailIgnoreCase(email).orElseThrow(this::invalidIdentity);
-
-        boolean contactMatches = (!email.isBlank() && email.equalsIgnoreCase(normalize(registration.getEmail())))
-                || (!phone.isBlank() && phone.equals(normalize(registration.getPhone())));
-        boolean rollMatches = (!rollNumber.isBlank() && rollNumber.equalsIgnoreCase(normalize(registration.getRollNumber())))
-                || (!universityRollNumber.isBlank() && universityRollNumber.equalsIgnoreCase(normalize(registration.getUniversityRollNumber())));
-        if (!contactMatches || !rollMatches || registration.getUser() == null) {
+        StudentRegistration registration = registrationRepository.findAll().stream()
+                .filter(candidate -> matchingDetails(candidate, email, phone, rollNumber, universityRollNumber) >= 2)
+                .findFirst().orElseThrow(this::invalidIdentity);
+        if (registration.getUser() == null) {
             throw invalidIdentity();
         }
 
@@ -50,7 +42,22 @@ public class PasswordRecoveryService {
     }
 
     private IllegalArgumentException invalidIdentity() {
-        return new IllegalArgumentException("We could not verify those details. Check your registered contact and roll number");
+        return new IllegalArgumentException("We could not verify any 2 of those details for the same student");
+    }
+
+    private int matchingDetails(StudentRegistration candidate, String email, String phone, String rollNumber, String universityRollNumber) {
+        int matches = 0;
+        if (!email.isBlank() && email.equalsIgnoreCase(normalize(candidate.getEmail()))) matches++;
+        if (!phone.isBlank() && phone.equals(normalize(candidate.getPhone()))) matches++;
+        if (!rollNumber.isBlank() && rollNumber.equalsIgnoreCase(normalize(candidate.getRollNumber()))) matches++;
+        if (!universityRollNumber.isBlank() && universityRollNumber.equalsIgnoreCase(normalize(candidate.getUniversityRollNumber()))) matches++;
+        return matches;
+    }
+
+    private int countNonBlank(String... values) {
+        int count = 0;
+        for (String value : values) if (!value.isBlank()) count++;
+        return count;
     }
 
     private String normalize(String value) {
