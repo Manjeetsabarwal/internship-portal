@@ -43,7 +43,7 @@ public class DocumentService {
         StudentRegistration registration = validRegistration(userId);
         DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), DocumentType.ACCEPTANCE_LETTER)
                 .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.ACCEPTANCE_LETTER)));
-        if (record.getStatus() != DocumentStatus.COMPLETED || record.getFilePath() == null) {
+        if (record.getStatus() != DocumentStatus.COMPLETED || record.getFilePath() == null || !Files.exists(Paths.get(record.getFilePath()))) {
             try {
                 record.setStatus(DocumentStatus.PROCESSING);
                 documentRepository.save(record);

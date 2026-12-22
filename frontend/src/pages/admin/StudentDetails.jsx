@@ -197,6 +197,11 @@ function StudentDetails() {
                                         {student.phone || "Not set"}
                                     </span>
                                 </div>
+                                <div className="flex justify-between items-center"><span>University</span><span className="font-semibold text-slate-900 text-right">{student.universityName || "Not set"}</span></div>
+                                <div className="flex justify-between items-center"><span>Course / Department</span><span className="font-semibold text-slate-900 text-right">{[student.academicCourse, student.department].filter(Boolean).join(" / ") || "Not set"}</span></div>
+                                <div className="flex justify-between items-center"><span>College roll number</span><span className="font-semibold text-slate-900">{student.rollNumber || "Not set"}</span></div>
+                                <div className="flex justify-between items-center"><span>University roll number</span><span className="font-semibold text-slate-900">{student.universityRollNumber || "Not set"}</span></div>
+                                <div className="flex justify-between items-center"><span>Registration / payment</span><span className="font-semibold text-slate-900 text-right">{student.registrationNumber || "Not linked"} {student.paymentStatus ? `· ${student.paymentStatus}` : ""}</span></div>
                             </div>
                         </div>
 

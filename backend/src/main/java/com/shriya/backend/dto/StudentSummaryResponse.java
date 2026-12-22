@@ -28,5 +28,18 @@ public class StudentSummaryResponse {
     private String resumeUrl;
 
     private long applicationCount;
+    private Long userId;
+    private String universityName;
+    private String academicCourse;
+    private String department;
+    private String semester;
+    private String academicSession;
+    private String rollNumber;
+    private String universityRollNumber;
+    private String registrationNumber;
+    private String paymentStatus;
+    private String registrationStatus;
+    private String programTitle;
+    private String programProvider;
 
 }
