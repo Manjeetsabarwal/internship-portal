@@ -17,6 +17,7 @@ import com.shriya.backend.repository.StudentRegistrationRepository;
 import com.shriya.backend.enums.RegistrationStatus;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -82,35 +83,45 @@ studentProfileRepository.save(profile);
     }
 
     public AuthResponse login(LoginRequest request) {
+        String identifier = request.getEmail() == null ? "" : request.getEmail().trim();
+        Optional<StudentRegistration> registration = identifier.contains("@")
+                ? registrationRepository.findByEmailIgnoreCase(identifier)
+                : findRegistrationByPhone(identifier);
+        User user = registration.flatMap(item -> Optional.ofNullable(item.getUser()))
+                .orElseGet(() -> identifier.contains("@")
+                        ? userRepository.findByEmail(identifier.toLowerCase()).orElse(null)
+                        : null);
+        if (user == null) throw new RuntimeException("Invalid email/phone or password");
 
-    StudentRegistration registration = request.getEmail().contains("@")
-            ? registrationRepository.findByEmailIgnoreCase(request.getEmail().trim()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"))
-            : registrationRepository.findByPhone(request.getEmail().trim()).orElseThrow(() -> new RuntimeException("Invalid email/phone or password"));
-    User user = registration.getUser();
-    if (user == null) throw new RuntimeException("Invalid email/phone or password");
-
-    registrationRepository.findByUserId(user.getId()).ifPresent(activeRegistration -> {
-        if (activeRegistration.getStatus() == RegistrationStatus.EXPIRED) {
+        if (registration.isPresent() && registration.get().getStatus() == RegistrationStatus.EXPIRED) {
             throw new RuntimeException("This internship account expired after the 3-month verification window");
         }
-    });
 
-    if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-        if (registration.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), registration.getPasswordHash())) {
-            throw new RuntimeException("Invalid email or password");
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            if (registration.isEmpty() || registration.get().getPasswordHash() == null
+                    || !passwordEncoder.matches(request.getPassword(), registration.get().getPasswordHash())) {
+                throw new RuntimeException("Invalid email or password");
+            }
+            user.setPassword(registration.get().getPasswordHash());
+            userRepository.save(user);
         }
-        user.setPassword(registration.getPasswordHash());
-        userRepository.save(user);
+
+        String token = jwtService.generateToken(user.getEmail());
+        return new AuthResponse(token, "Login successful", user.getId(), user.getFullName(), user.getRole().name());
     }
 
-    String token = jwtService.generateToken(user.getEmail());
+    private Optional<StudentRegistration> findRegistrationByPhone(String phone) {
+        Optional<StudentRegistration> exact = registrationRepository.findByPhone(phone);
+        if (exact.isPresent()) return exact;
+        String normalized = normalizePhone(phone);
+        return registrationRepository.findAll().stream()
+                .filter(item -> normalized.equals(normalizePhone(item.getPhone())))
+                .findFirst();
+    }
 
-    return new AuthResponse(
-            token,
-            "Login successful",
-            user.getId(),
-            user.getFullName(),
-            user.getRole().name()
-    );
-}
+    private String normalizePhone(String phone) {
+        if (phone == null) return "";
+        String digits = phone.replaceAll("\\D", "");
+        return digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
+    }
 }
