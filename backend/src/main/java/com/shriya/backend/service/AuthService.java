@@ -4,6 +4,7 @@ import com.shriya.backend.dto.AuthResponse;
 import com.shriya.backend.dto.LoginRequest;
 import com.shriya.backend.dto.RegisterRequest;
 import com.shriya.backend.entity.User;
+import com.shriya.backend.entity.StudentRegistration;
 import com.shriya.backend.enums.Role;
 import com.shriya.backend.repository.UserRepository;
 import com.shriya.backend.security.JwtService;
