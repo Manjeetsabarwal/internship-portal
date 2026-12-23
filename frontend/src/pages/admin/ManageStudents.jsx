@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
-import { getStudents, reconcileStudentRecords } from "../../services/studentAdminService";
+import { generateStudentAcceptanceLetter, getStudents, reconcileStudentRecords } from "../../services/studentAdminService";
+import { API_BASE_URL } from "../../services/api";
 import { useNavigate } from "react-router-dom";
-import { Users, Search, GraduationCap, ArrowUpRight, ClipboardList, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, Search, GraduationCap, ArrowUpRight, ClipboardList, RefreshCw, ChevronLeft, ChevronRight, FileCheck2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 function ManageStudents() {
@@ -13,6 +14,7 @@ function ManageStudents() {
     const [loading, setLoading] = useState(true);
     const [repairing, setRepairing] = useState(false);
     const [page, setPage] = useState(0);
+    const [generatingFor, setGeneratingFor] = useState(null);
 
     async function loadStudents() {
         try {
@@ -41,6 +43,21 @@ function ManageStudents() {
             toast.error(error.response?.data?.message || "Could not repair student records");
         } finally {
             setRepairing(false);
+        }
+    }
+
+    async function generateAcceptanceLetter(student) {
+        try {
+            setGeneratingFor(student.directoryKey);
+            const response = await generateStudentAcceptanceLetter(student.directoryKey);
+            if (response.data?.downloadUrl) {
+                window.open(`${API_BASE_URL}${response.data.downloadUrl.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
+            }
+            toast.success("Acceptance letter generated.");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not generate acceptance letter for this student.");
+        } finally {
+            setGeneratingFor(null);
         }
     }
 
@@ -129,7 +146,7 @@ function ManageStudents() {
                                         <th className="px-4 py-2 font-semibold">College / University</th>
                                         <th className="px-4 py-2 font-semibold">Degree & Major</th>
                                         <th className="px-4 py-2 text-center font-semibold">Applications</th>
-                                        <th className="px-4 py-2 text-right font-semibold">Inspect profile</th>
+                                        <th className="px-4 py-2 text-right font-semibold">Admin actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -159,13 +176,24 @@ function ManageStudents() {
                                                 </span>
                                             </td>
                                             <td className="px-4 py-2.5 text-right">
-                                                <button
-                                                    onClick={() => navigate(`/admin/students/${student.directoryKey || student.id}`)}
-                                                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
-                                                >
-                                                    <span>Inspect profile</span>
-                                                    <ArrowUpRight size={12} />
-                                                </button>
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <button
+                                                        onClick={() => generateAcceptanceLetter(student)}
+                                                        disabled={generatingFor === student.directoryKey}
+                                                        className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        title="Generate acceptance letter for this student"
+                                                    >
+                                                        <FileCheck2 size={12} />
+                                                        <span>{generatingFor === student.directoryKey ? "Generating..." : "Acceptance letter"}</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => navigate(`/admin/students/${student.directoryKey || student.id}`)}
+                                                        className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
+                                                    >
+                                                        <span>Inspect</span>
+                                                        <ArrowUpRight size={12} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

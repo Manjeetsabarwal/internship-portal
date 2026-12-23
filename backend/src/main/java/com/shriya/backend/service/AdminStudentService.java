@@ -202,7 +202,6 @@ public class AdminStudentService {
         DirectoryRecord record = resolve(reference);
         StudentRegistration registration = record.registration();
         if (registration == null) throw new IllegalArgumentException("This student does not have an internship enrollment record");
-        if (!isPaidActive(registration)) throw new IllegalArgumentException("Acceptance letter is available only after verified payment");
 
         User user = ensureAccount(registration, record.user());
         return documentService.generateAcceptance(user.getId());
