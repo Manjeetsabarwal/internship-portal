@@ -76,8 +76,9 @@ public class AdminStudentService {
         }
 
         return result.stream()
-                .sorted(Comparator.comparing(StudentSummaryResponse::getFullName,
-                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .sorted(Comparator.comparing(StudentSummaryResponse::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(StudentSummaryResponse::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
 
@@ -259,6 +260,7 @@ public class AdminStudentService {
                 .programTitle(registration == null || registration.getProgram() == null ? null : registration.getProgram().getTitle())
                 .programProvider(registration == null || registration.getProgram() == null ? null : registration.getProgram().getProvider())
                 .accountStatus(user == null ? "MISSING ACCOUNT" : "ACCOUNT LINKED")
+                .createdAt(registration != null && registration.getCreatedAt() != null ? registration.getCreatedAt() : user == null ? null : user.getCreatedAt())
                 .build();
     }
 
@@ -276,6 +278,7 @@ public class AdminStudentService {
                 .programTitle(registration.getProgram() == null ? null : registration.getProgram().getTitle())
                 .programProvider(registration.getProgram() == null ? null : registration.getProgram().getProvider())
                 .accountStatus(user == null ? "MISSING ACCOUNT" : "ACCOUNT LINKED")
+                .createdAt(registration.getCreatedAt() != null ? registration.getCreatedAt() : user == null ? null : user.getCreatedAt())
                 .build();
     }
 
@@ -285,7 +288,7 @@ public class AdminStudentService {
         if (profile != null) return summary(profile, registration);
         return StudentSummaryResponse.builder().id(user.getId()).directoryKey("user-" + user.getId()).userId(user.getId())
                 .fullName(user.getFullName()).email(user.getEmail()).skills("").bio("").resumeUrl("").applicationCount(0)
-                .accountStatus("ACCOUNT WITHOUT PROFILE").build();
+                .accountStatus("ACCOUNT WITHOUT PROFILE").createdAt(user.getCreatedAt()).build();
     }
 
     private Optional<StudentRegistration> findRegistration(StudentProfile profile, List<StudentRegistration> registrations) {

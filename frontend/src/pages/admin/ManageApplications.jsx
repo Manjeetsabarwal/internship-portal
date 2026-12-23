@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import ApplicationFilters from "../../components/filters/ApplicationFilters";
 import { getAllApplications, updateApplicationStatus, filterApplications } from "../../services/adminApplicationService";
-import { FileText, Calendar, Check, X, Award } from "lucide-react";
+import { FileText, Calendar, Check, X, Award, FileCheck2 } from "lucide-react";
+import { generateStudentAcceptanceLetter } from "../../services/studentAdminService";
+import { API_BASE_URL } from "../../services/api";
 import toast from "react-hot-toast";
 import EmptyState from "../../components/common/EmptyState";
 
@@ -46,6 +48,7 @@ function ManageApplications() {
     const navigate = useNavigate();
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [generatingFor, setGeneratingFor] = useState(null);
 
     useEffect(() => {
         loadApplications();
@@ -87,6 +90,21 @@ function ManageApplications() {
         } catch (error) {
             console.error("Failed to update application status", error);
             toast.error("Failed to update application status.");
+        }
+    }
+
+    async function generateAcceptance(application) {
+        try {
+            setGeneratingFor(application.id);
+            const response = await generateStudentAcceptanceLetter(application.student.id);
+            if (response.data?.downloadUrl) {
+                window.open(`${API_BASE_URL}${response.data.downloadUrl.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
+            }
+            toast.success("Acceptance letter generated.");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not generate acceptance letter.");
+        } finally {
+            setGeneratingFor(null);
         }
     }
 
@@ -177,6 +195,11 @@ function ManageApplications() {
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-2.5 text-right">
+                                                    {application.status === "ACCEPTED" && (
+                                                        <button onClick={() => generateAcceptance(application)} disabled={generatingFor === application.id} className="btn-secondary p-1.5 text-teal-700 hover:bg-teal-50 disabled:opacity-50" title="Generate acceptance letter">
+                                                            <FileCheck2 size={12} />
+                                                        </button>
+                                                    )}
                                                     {application.status === "PENDING" || application.status === "SHORTLISTED" ? (
                                                         <div className="flex items-center justify-end gap-1.5">
                                                             {application.status === "PENDING" && (

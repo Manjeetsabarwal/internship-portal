@@ -2,6 +2,7 @@ package com.shriya.backend.dto;
 
 import lombok.Builder;
 import lombok.Data;
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -49,5 +50,6 @@ public class StudentSummaryResponse {
     private String programProvider;
 
     private String accountStatus;
+    private LocalDateTime createdAt;
 
 }

@@ -2,19 +2,17 @@ import { useEffect, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
 import { getStudents, reconcileStudentRecords } from "../../services/studentAdminService";
 import { useNavigate } from "react-router-dom";
-import { Users, Search, GraduationCap, ArrowUpRight, ClipboardList, RefreshCw } from "lucide-react";
+import { Users, Search, GraduationCap, ArrowUpRight, ClipboardList, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
 
 function ManageStudents() {
+    const PAGE_SIZE = 25;
     const navigate = useNavigate();
     const [students, setStudents] = useState([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [repairing, setRepairing] = useState(false);
-
-    useEffect(() => {
-        loadStudents();
-    }, []);
+    const [page, setPage] = useState(0);
 
     async function loadStudents() {
         try {
@@ -27,6 +25,10 @@ function ManageStudents() {
             setLoading(false);
         }
     }
+
+    useEffect(() => {
+        loadStudents();
+    }, []);
 
     async function repairRecords() {
         try {
@@ -48,6 +50,9 @@ function ManageStudents() {
         (student.college && student.college.toLowerCase().includes(search.toLowerCase())) ||
         (student.degree && student.degree.toLowerCase().includes(search.toLowerCase()))
     );
+    const pageCount = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
+    const activePage = Math.min(page, pageCount - 1);
+    const visibleStudents = filteredStudents.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE);
 
     return (
         <AdminLayout>
@@ -83,7 +88,10 @@ function ManageStudents() {
                             placeholder="Search by name, university, major..."
                             className="block w-full pl-9 pr-3 py-1.5 border border-slate-200 bg-slate-50/50 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-all font-medium"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(0);
+                            }}
                         />
                     </div>
                 </div>
@@ -106,6 +114,13 @@ function ManageStudents() {
                     </div>
                 ) : (
                     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+                            <span className="font-semibold">Showing {activePage * PAGE_SIZE + 1}–{Math.min((activePage + 1) * PAGE_SIZE, filteredStudents.length)} of {filteredStudents.length} students</span>
+                            <div className="flex items-center gap-1">
+                                <button onClick={() => setPage(current => Math.max(0, current - 1))} disabled={activePage === 0} className="rounded-md p-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Newer students"><ChevronLeft size={15} /></button>
+                                <button onClick={() => setPage(current => Math.min(pageCount - 1, current + 1))} disabled={activePage >= pageCount - 1} className="rounded-md p-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Older students"><ChevronRight size={15} /></button>
+                            </div>
+                        </div>
                         <div className="overflow-x-auto max-h-[450px]">
                             <table className="min-w-full divide-y divide-slate-200 text-left">
                                 <thead className="bg-slate-50 sticky top-0 z-10 border-b border-slate-200">
@@ -118,7 +133,7 @@ function ManageStudents() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-sm">
-                                    {filteredStudents.map((student) => (
+                                    {visibleStudents.map((student) => (
                                         <tr key={student.directoryKey || student.id} className="hover:bg-slate-50/50 transition-colors group">
                                             <td className="px-4 py-2.5 font-bold text-slate-900 pr-2">
                                                 <div className="flex items-center gap-2">
