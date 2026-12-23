@@ -422,6 +422,10 @@ public class AdminStudentService {
 
     private String status(Enum<?> value) { return value == null ? null : value.name(); }
 
+    private String first(String primary, String fallback) {
+        return primary == null || primary.isBlank() ? fallback : primary;
+    }
+
     private boolean setIfBlank(String current, String incoming, Consumer<String> setter) {
         if ((current == null || current.isBlank()) && incoming != null && !incoming.isBlank()) {
             setter.accept(incoming);
