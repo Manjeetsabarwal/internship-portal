@@ -24,6 +24,9 @@ import com.shriya.backend.entity.StudentRegistration;
 import com.shriya.backend.enums.DocumentType;
 import com.shriya.backend.repository.DocumentRecordRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
@@ -231,8 +234,27 @@ public class PdfDocumentService {
     }
 
     private String verificationUrl(DocumentRecord record) {
-        String base = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
+        String base = requestOrigin();
+        if (base == null || base.isBlank()) base = publicBaseUrl;
+        base = base == null ? "" : base.trim().replaceAll("/+$", "");
         if (base.endsWith("/api")) base = base.substring(0, base.length() - 4);
         return base + "/verify/" + record.getDocumentId();
+    }
+
+    private String requestOrigin() {
+        Object attributes = RequestContextHolder.getRequestAttributes();
+        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) return null;
+        HttpServletRequest request = servletAttributes.getRequest();
+        String origin = request.getHeader("Origin");
+        if (origin == null || origin.isBlank()) {
+            String referer = request.getHeader("Referer");
+            if (referer != null && !referer.isBlank()) {
+                try {
+                    java.net.URI uri = java.net.URI.create(referer);
+                    origin = uri.getScheme() + "://" + uri.getAuthority();
+                } catch (IllegalArgumentException ignored) { }
+            }
+        }
+        return origin != null && origin.matches("https?://[^\\s/]+(?::\\d+)?") ? origin : null;
     }
 }
