@@ -9,6 +9,12 @@ public class StudentSummaryResponse {
 
     private Long id;
 
+    private String directoryKey;
+
+    private Long profileId;
+
+    private Long registrationId;
+
     private String fullName;
 
     private String email;
@@ -41,5 +47,7 @@ public class StudentSummaryResponse {
     private String registrationStatus;
     private String programTitle;
     private String programProvider;
+
+    private String accountStatus;
 
 }

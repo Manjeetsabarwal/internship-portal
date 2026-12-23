@@ -11,3 +11,6 @@ export const resetStudentPassword = (id, newPassword) =>
 
 export const generateStudentAcceptanceLetter = (id) =>
     api.post(`/admin/students/${id}/acceptance-letter`);
+
+export const reconcileStudentRecords = () =>
+    api.post("/admin/students/reconcile");

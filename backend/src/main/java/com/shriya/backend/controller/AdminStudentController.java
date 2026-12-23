@@ -25,25 +25,26 @@ public class AdminStudentController {
     }
 
     @GetMapping("/{id}")
-    public StudentSummaryResponse getStudent(
-
-            @PathVariable Long id
-
-    ) {
+    public StudentSummaryResponse getStudent(@PathVariable String id) {
 
         return adminStudentService.getStudent(id);
 
     }
 
     @PostMapping("/{id}/password")
-    public Map<String, String> resetPassword(@PathVariable Long id, @RequestBody AdminPasswordResetRequest request) {
+    public Map<String, String> resetPassword(@PathVariable String id, @RequestBody AdminPasswordResetRequest request) {
         adminStudentService.resetPassword(id, request.getNewPassword());
         return Map.of("message", "Student password updated successfully");
     }
 
     @PostMapping("/{id}/acceptance-letter")
-    public DocumentResponse acceptanceLetter(@PathVariable Long id) {
+    public DocumentResponse acceptanceLetter(@PathVariable String id) {
         return adminStudentService.generateAcceptanceLetter(id);
+    }
+
+    @PostMapping("/reconcile")
+    public Map<String, Object> reconcileStudents() {
+        return adminStudentService.reconcileStudentRecords();
     }
 
 }
