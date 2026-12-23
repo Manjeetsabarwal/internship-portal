@@ -89,7 +89,7 @@ studentProfileRepository.save(profile);
                 : findRegistrationByPhone(identifier);
         User user = registration.flatMap(item -> Optional.ofNullable(item.getUser()))
                 .orElseGet(() -> identifier.contains("@")
-                        ? userRepository.findByEmail(identifier.toLowerCase()).orElse(null)
+                ? userRepository.findByEmailIgnoreCase(identifier).orElse(null)
                         : findUserByPhone(identifier));
         if (user == null) throw new RuntimeException("Invalid email/phone or password");
 

@@ -187,7 +187,7 @@ public class PdfDocumentService {
                 Map.entry("${issueDate}", issueDate),
                 Map.entry("${allotmentLetterId}", allotmentId),
                 Map.entry("${documentId}", record.getDocumentId()),
-                Map.entry("${verificationUrl}", publicBaseUrl + "/verify/" + record.getDocumentId())
+                Map.entry("${verificationUrl}", verificationUrl(record))
         );
     }
 
@@ -223,10 +223,16 @@ public class PdfDocumentService {
     }
 
     private byte[] qrPng(DocumentRecord record) throws Exception {
-        BitMatrix matrix = new QRCodeWriter().encode(publicBaseUrl + "/verify/" + record.getDocumentId(), BarcodeFormat.QR_CODE, 260, 260);
+        BitMatrix matrix = new QRCodeWriter().encode(verificationUrl(record), BarcodeFormat.QR_CODE, 260, 260);
         BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ImageIO.write(image, "PNG", output);
         return output.toByteArray();
+    }
+
+    private String verificationUrl(DocumentRecord record) {
+        String base = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
+        if (base.endsWith("/api")) base = base.substring(0, base.length() - 4);
+        return base + "/verify/" + record.getDocumentId();
     }
 }

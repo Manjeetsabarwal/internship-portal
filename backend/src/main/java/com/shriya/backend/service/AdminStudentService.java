@@ -204,7 +204,7 @@ public class AdminStudentService {
         if (registration == null) throw new IllegalArgumentException("This student does not have an internship enrollment record");
 
         User user = ensureAccount(registration, record.user());
-        return documentService.generateAcceptance(user.getId());
+        return documentService.regenerateAcceptance(user.getId());
     }
 
     private DirectoryRecord resolve(String reference) {
