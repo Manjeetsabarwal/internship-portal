@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
 import { generateStudentAcceptanceLetter, getStudents, reconcileStudentRecords } from "../../services/studentAdminService";
-import { API_BASE_URL } from "../../services/api";
+import { resolveApiUrl } from "../../services/api";
 import { useNavigate } from "react-router-dom";
 import { Users, Search, GraduationCap, ArrowUpRight, ClipboardList, RefreshCw, ChevronLeft, ChevronRight, FileCheck2, AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -51,7 +51,7 @@ function ManageStudents() {
             setRepairing(true);
             const response = await reconcileStudentRecords();
             const data = response.data || {};
-            toast.success(`${data.linked || 0} linked, ${data.createdProfiles || 0} profiles repaired`);
+            toast.success(`${data.linked || 0} linked, ${data.createdProfiles || 0} profiles repaired, ${data.registrationNumbersIssued || 0} registration numbers issued`);
             await loadStudents();
         } catch (error) {
             toast.error(error.response?.data?.message || "Could not repair student records");
@@ -61,14 +61,17 @@ function ManageStudents() {
     }
 
     async function generateAcceptanceLetter(student) {
+        const downloadWindow = window.open("about:blank", "_blank");
         try {
             setGeneratingFor(student.directoryKey);
             const response = await generateStudentAcceptanceLetter(student.directoryKey);
-            if (response.data?.downloadUrl) {
-                window.open(`${API_BASE_URL}${response.data.downloadUrl.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
-            }
+            const downloadUrl = resolveApiUrl(response.data?.downloadUrl);
+            if (!downloadUrl) throw new Error("The acceptance letter was generated without a download URL.");
+            if (downloadWindow) downloadWindow.location.replace(downloadUrl);
+            else window.location.assign(downloadUrl);
             toast.success("Acceptance letter generated.");
         } catch (error) {
+            if (downloadWindow) downloadWindow.close();
             toast.error(error.response?.data?.message || "Could not generate acceptance letter for this student.");
         } finally {
             setGeneratingFor(null);

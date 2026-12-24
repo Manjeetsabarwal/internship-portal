@@ -65,10 +65,27 @@ public class DocumentService {
 
     @Transactional
     public DocumentResponse regenerateAcceptance(Long userId) {
-        StudentRegistration registration = validRegistration(userId);
+        return regenerateAcceptanceForRegistration(validRegistration(userId), false);
+    }
+
+    /**
+     * Admin recovery path. An administrator may regenerate a letter for a
+     * student directory record even after the student's portal verification
+     * window has expired. The new document gets a fresh three-month QR window;
+     * the student's enrollment status is not changed here.
+     */
+    @Transactional
+    public DocumentResponse generateAcceptanceForAdmin(Long userId) {
+        StudentRegistration registration = registrationRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found"));
+        return regenerateAcceptanceForRegistration(registration, true);
+    }
+
+    private DocumentResponse regenerateAcceptanceForRegistration(StudentRegistration registration, boolean refreshVerificationWindow) {
         DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), DocumentType.ACCEPTANCE_LETTER)
                 .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.ACCEPTANCE_LETTER)));
         try {
+            if (refreshVerificationWindow) record.setExpiresAt(LocalDate.now().plusMonths(3));
             if (record.getFilePath() != null) Files.deleteIfExists(Paths.get(record.getFilePath()));
             record.setStatus(DocumentStatus.PROCESSING);
             record.setErrorMessage(null);

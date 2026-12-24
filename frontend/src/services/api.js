@@ -2,6 +2,15 @@ import axios from "axios";
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "/api";
 
+export function resolveApiUrl(path) {
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
+    const base = API_BASE_URL.replace(/\/+$/, "");
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    if (base.endsWith("/api") && normalizedPath.startsWith("/api/")) return `${base}${normalizedPath.slice(4)}`;
+    return `${base}${normalizedPath}`;
+}
+
 const api = axios.create({ baseURL: API_BASE_URL });
 
 api.interceptors.request.use(config => {

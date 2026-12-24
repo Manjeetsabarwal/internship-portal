@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FileCheck2, Download, QrCode, ShieldCheck, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "../../layouts/DashboardLayout";
-import { API_BASE_URL } from "../../services/api";
+import { resolveApiUrl } from "../../services/api";
 import { generateAcceptanceLetter, regenerateAcceptanceLetter, getMyDocuments } from "../../services/enrollmentService";
 
 function Documents() {
@@ -13,7 +13,7 @@ function Documents() {
   const [regenerating, setRegenerating] = useState(false);
   const load = () => getMyDocuments(userId).then(r => setDocuments(r.data)).catch(e => toast.error(e.response?.data?.message || "Could not load documents")).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
-  const download = (path) => window.open(`${API_BASE_URL}${path.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
+  const download = (path) => window.open(resolveApiUrl(path), "_blank", "noopener,noreferrer");
   const acceptanceDoc = documents.find(d => d.type === "ACCEPTANCE_LETTER");
   const certificateDoc = documents.find(d => d.type === "CERTIFICATE");
   const acceptance = () => { setGenerating(true); generateAcceptanceLetter(userId).then(r => { toast.success("Acceptance letter PDF downloaded"); if (r.data?.downloadUrl) download(r.data.downloadUrl); load(); }).catch(e => toast.error(e.response?.data?.message || "Could not download acceptance letter")).finally(() => setGenerating(false)); };

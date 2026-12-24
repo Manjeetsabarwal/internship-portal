@@ -12,6 +12,8 @@ import java.util.Optional;
 public interface StudentRegistrationRepository extends JpaRepository<StudentRegistration, Long> {
     Optional<StudentRegistration> findByEmailIgnoreCase(String email);
     List<StudentRegistration> findAllByEmailIgnoreCase(String email);
+    Optional<StudentRegistration> findByRegistrationNumberIgnoreCase(String registrationNumber);
+    Optional<StudentRegistration> findByUniversityRollNumberIgnoreCase(String universityRollNumber);
     Optional<StudentRegistration> findByPhone(String phone);
     Optional<StudentRegistration> findByRazorpayOrderId(String orderId);
     Optional<StudentRegistration> findByUserId(Long userId);

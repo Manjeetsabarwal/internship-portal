@@ -105,10 +105,12 @@ public class AdminStudentService {
         int created = 0;
         int enriched = 0;
         int skipped = 0;
+        int registrationNumbersIssued = 0;
 
         for (StudentRegistration registration : registrations) {
             StudentProfile profile = findProfile(registration, profiles).orElse(null);
             boolean registrationNumberChanged = ensureRegistrationNumber(registration);
+            if (registrationNumberChanged) registrationNumbersIssued++;
 
             if (profile != null) {
                 boolean changed = registrationNumberChanged;
@@ -169,6 +171,7 @@ public class AdminStudentService {
                 "linked", linked,
                 "createdProfiles", created,
                 "enriched", enriched,
+                "registrationNumbersIssued", registrationNumbersIssued,
                 "skipped", skipped
         );
     }
@@ -204,7 +207,7 @@ public class AdminStudentService {
         if (registration == null) throw new IllegalArgumentException("This student does not have an internship enrollment record");
 
         User user = ensureAccount(registration, record.user());
-        return documentService.regenerateAcceptance(user.getId());
+        return documentService.generateAcceptanceForAdmin(user.getId());
     }
 
     private DirectoryRecord resolve(String reference) {
@@ -421,7 +424,7 @@ public class AdminStudentService {
     }
 
     private boolean ensureRegistrationNumber(StudentRegistration registration) {
-        if (!isPaidActive(registration) || registration.getId() == null
+        if (registration.getPaymentStatus() != PaymentStatus.PAID || registration.getId() == null
                 || (registration.getRegistrationNumber() != null && !registration.getRegistrationNumber().isBlank())) return false;
         registration.setRegistrationNumber(String.format("%05d", 11110 + registration.getId()));
         return true;

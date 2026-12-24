@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, FileCheck2, Loader2, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../../services/api";
+import { resolveApiUrl } from "../../services/api";
 import { generateAcceptanceLetter, getMyDocuments } from "../../services/enrollmentService";
 
 function AcceptanceLetterCTA() {
@@ -12,7 +12,7 @@ function AcceptanceLetterCTA() {
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
     useEffect(() => { getMyDocuments(userId).then(r => setDocument(r.data.find(item => item.type === "ACCEPTANCE_LETTER"))).catch(() => {}).finally(() => setLoading(false)); }, [userId]);
-    const download = path => window.open(`${API_BASE_URL}${path.replace(/^\/api/, "")}`, "_blank", "noopener,noreferrer");
+    const download = path => window.open(resolveApiUrl(path), "_blank", "noopener,noreferrer");
     const handleDownload = () => {
         if (document?.downloadUrl) return download(document.downloadUrl);
         setGenerating(true);

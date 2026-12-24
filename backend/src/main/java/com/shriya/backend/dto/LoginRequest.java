@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class LoginRequest {
 
-    @NotBlank(message = "Email or phone number is required")
+    @NotBlank(message = "Email, phone, registration number, or portal ID is required")
     private String email;
 
     @NotBlank(message = "Password is required")

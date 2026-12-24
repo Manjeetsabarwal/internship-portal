@@ -100,7 +100,7 @@ function Login() {
                                     required
                                     value={formData.email}
                                     onChange={handleChange}
-                                    placeholder="you@example.com or 9876543210"
+                                    placeholder="Email, phone, or registration number"
                                     className="block w-full pl-10 pr-3 py-2.5 border border-zinc-300 rounded-lg text-zinc-950 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 focus:border-zinc-950 text-sm transition-all"
                                 />
                             </div>

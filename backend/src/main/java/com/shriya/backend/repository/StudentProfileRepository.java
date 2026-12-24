@@ -15,6 +15,8 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     Optional<StudentProfile> findByUserId(Long userId);
 
+    Optional<StudentProfile> findByRegistrationNumberIgnoreCase(String registrationNumber);
+
     Optional<StudentProfile> findById(Long id);
 
     List<StudentProfile> findTop5ByOrderByIdDesc();
