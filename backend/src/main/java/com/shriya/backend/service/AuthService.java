@@ -11,12 +11,17 @@ import com.shriya.backend.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.shriya.backend.entity.StudentProfile;
 import com.shriya.backend.repository.StudentProfileRepository;
 import com.shriya.backend.repository.StudentRegistrationRepository;
 import com.shriya.backend.enums.RegistrationStatus;
+import com.shriya.backend.enums.PaymentStatus;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -35,20 +40,14 @@ public class AuthService {
     private final StudentRegistrationRepository registrationRepository;
 
     public String register(RegisterRequest request) {
-
-            System.out.println("Email received: " + request.getEmail());
-
-    boolean exists = userRepository.existsByEmail(request.getEmail());
-
-        System.out.println("Email exists: " + exists);
-
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = normalizeEmail(request.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new RuntimeException("Email already exists");
         }
 
         User user = User.builder()
                 .fullName(request.getFullName())
-                .email(request.getEmail())
+                .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.STUDENT)
                 .createdAt(LocalDateTime.now())
@@ -82,41 +81,122 @@ studentProfileRepository.save(profile);
         return "Student registered successfully";
     }
 
+    @Transactional
     public AuthResponse login(LoginRequest request) {
-        String identifier = request.getEmail() == null ? "" : request.getEmail().trim();
-        Optional<StudentRegistration> registration = identifier.contains("@")
-                ? registrationRepository.findByEmailIgnoreCase(identifier)
-                : findRegistrationByPhone(identifier);
-        User user = registration.flatMap(item -> Optional.ofNullable(item.getUser()))
-                .orElseGet(() -> identifier.contains("@")
-                ? userRepository.findByEmailIgnoreCase(identifier).orElse(null)
-                        : findUserByPhone(identifier));
-        if (user == null) throw new RuntimeException("Invalid email/phone or password");
+        String identifier = request == null || request.getEmail() == null ? "" : request.getEmail().trim();
+        String password = request == null || request.getPassword() == null ? "" : request.getPassword();
+        if (identifier.isBlank() || password.isBlank()) {
+            throw new IllegalArgumentException("Email/phone and password are required");
+        }
 
+        Optional<StudentRegistration> registration = identifier.contains("@")
+                ? findRegistrationByEmail(identifier)
+                : findRegistrationByPhone(identifier);
         if (registration.isPresent() && registration.get().getStatus() == RegistrationStatus.EXPIRED) {
             throw new RuntimeException("This internship account expired after the 3-month verification window");
         }
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            if (registration.isEmpty() || registration.get().getPasswordHash() == null
-                    || !passwordEncoder.matches(request.getPassword(), registration.get().getPasswordHash())) {
-                throw new RuntimeException("Invalid email or password");
+        User user = registration.flatMap(this::linkedStudentUser)
+                .orElseGet(() -> identifier.contains("@")
+                        ? findUserByEmail(identifier)
+                        : findUserByPhone(identifier));
+
+        if (registration.isPresent() && user != null && user.getRole() != Role.STUDENT) {
+            throw new RuntimeException("This registration email belongs to a non-student account");
+        }
+
+        String registrationPassword = registration.map(StudentRegistration::getPasswordHash).orElse(null);
+        boolean userPasswordMatches = user != null && user.getPassword() != null
+                && passwordEncoder.matches(password, user.getPassword());
+        boolean registrationPasswordMatches = registrationPassword != null
+                && passwordEncoder.matches(password, registrationPassword);
+
+        if (!userPasswordMatches && !registrationPasswordMatches) {
+            throw new RuntimeException("Invalid email or password");
+        }
+
+        if (user == null) {
+            StudentRegistration item = registration.orElseThrow(() -> new RuntimeException("Invalid email/phone or password"));
+            if (!isPaidActive(item)) {
+                throw new RuntimeException("This student account is not active yet");
             }
-            user.setPassword(registration.get().getPasswordHash());
+            user = userRepository.save(User.builder()
+                    .fullName(item.getFullName())
+                    .email(normalizeEmail(item.getEmail()))
+                    .password(registrationPassword)
+                    .role(Role.STUDENT)
+                    .createdAt(item.getCreatedAt() == null ? LocalDateTime.now() : item.getCreatedAt())
+                    .build());
+            if (studentProfileRepository.findByUserId(user.getId()).isEmpty()) {
+                studentProfileRepository.save(profileFromRegistration(user, item));
+            }
+        } else if (!userPasswordMatches && registrationPasswordMatches) {
+            // The registration table is the source of truth for an enrollment
+            // password. Sync only after the supplied password has verified.
+            user.setPassword(registrationPassword);
             userRepository.save(user);
+        }
+
+        if (registration.isPresent() && isPaidActive(registration.get())
+                && registration.get().getUser() == null && user.getRole() == Role.STUDENT) {
+            registration.get().setUser(user);
+            registrationRepository.save(registration.get());
         }
 
         String token = jwtService.generateToken(user.getEmail());
         return new AuthResponse(token, "Login successful", user.getId(), user.getFullName(), user.getRole().name());
     }
 
+    private Optional<StudentRegistration> findRegistrationByEmail(String email) {
+        return selectRegistration(registrationRepository.findAllByEmailIgnoreCase(normalizeEmail(email)));
+    }
+
     private Optional<StudentRegistration> findRegistrationByPhone(String phone) {
-        Optional<StudentRegistration> exact = registrationRepository.findByPhone(phone);
-        if (exact.isPresent()) return exact;
         String normalized = normalizePhone(phone);
-        return registrationRepository.findAll().stream()
+        if (normalized.length() < 7) return Optional.empty();
+        return selectRegistration(registrationRepository.findAll().stream()
                 .filter(item -> normalized.equals(normalizePhone(item.getPhone())))
+                .toList());
+    }
+
+    private Optional<StudentRegistration> selectRegistration(List<StudentRegistration> registrations) {
+        return registrations.stream()
+                .sorted(Comparator.comparing((StudentRegistration item) -> isPaidActive(item) ? 0 : 1)
+                        .thenComparing(item -> item.getStatus() == RegistrationStatus.ACTIVE ? 0 : 1)
+                        .thenComparing(StudentRegistration::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(StudentRegistration::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .findFirst();
+    }
+
+    private Optional<User> linkedStudentUser(StudentRegistration registration) {
+        return Optional.ofNullable(registration.getUser()).filter(user -> user.getRole() == Role.STUDENT);
+    }
+
+    private User findUserByEmail(String email) {
+        List<User> users = userRepository.findAllByEmailIgnoreCase(normalizeEmail(email));
+        if (users.size() > 1) {
+            throw new IllegalStateException("Multiple accounts use this email. Please contact the administrator.");
+        }
+        return users.isEmpty() ? null : users.get(0);
+    }
+
+    private StudentProfile profileFromRegistration(User user, StudentRegistration registration) {
+        return StudentProfile.builder().user(user).fullName(registration.getFullName()).phone(registration.getPhone())
+                .college(registration.getCollegeName()).degree(registration.getAcademicCourse()).skills("")
+                .resumeUrl("").bio("").universityName(registration.getUniversityName())
+                .academicCourse(registration.getAcademicCourse()).department(registration.getDepartment())
+                .semester(registration.getSemester()).academicSession(registration.getAcademicSession())
+                .rollNumber(registration.getRollNumber()).registrationNumber(registration.getRegistrationNumber())
+                .consentLetterData(registration.getConsentLetterData()).build();
+    }
+
+    private boolean isPaidActive(StudentRegistration registration) {
+        return registration.getPaymentStatus() == PaymentStatus.PAID
+                && registration.getStatus() == RegistrationStatus.ACTIVE;
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
     private String normalizePhone(String phone) {
@@ -127,8 +207,9 @@ studentProfileRepository.save(profile);
 
     private User findUserByPhone(String phone) {
         String normalized = normalizePhone(phone);
+        if (normalized.length() < 7) return null;
         return userRepository.findAll().stream()
-                .filter(item -> item.getStudentProfile() != null
+                .filter(item -> item.getRole() == Role.STUDENT && item.getStudentProfile() != null
                         && normalized.equals(normalizePhone(item.getStudentProfile().getPhone())))
                 .findFirst().orElse(null);
     }

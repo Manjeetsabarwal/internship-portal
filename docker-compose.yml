@@ -2,7 +2,8 @@ name: ncpl-mva-internship-portal
 
 services:
   db:
-    image: postgres:16-alpine
+    build:
+      context: ./database
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-internship_portal}
       POSTGRES_USER: ${POSTGRES_USER:-internship}

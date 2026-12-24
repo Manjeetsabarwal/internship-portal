@@ -46,7 +46,12 @@ function Login() {
             navigate("/dashboard");
         } catch (error) {
             console.error(error);
-            setErrorMsg("Invalid email or password. Please try again.");
+            const status = error.response?.status;
+            if (!error.response || status >= 500) {
+                setErrorMsg("The portal service is temporarily unavailable. Please try again in a moment.");
+            } else {
+                setErrorMsg(error.response?.data?.message || "Invalid email or password. Please try again.");
+            }
         } finally {
             setLoading(false);
         }

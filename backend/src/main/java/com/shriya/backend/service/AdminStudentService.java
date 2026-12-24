@@ -374,12 +374,17 @@ public class AdminStudentService {
 
     private Optional<User> findStudentUser(String email) {
         if (email == null || email.isBlank()) return Optional.empty();
-        return userRepository.findByEmailIgnoreCase(email.trim()).filter(user -> user.getRole() == Role.STUDENT);
+        return userRepository.findAllByEmailIgnoreCase(email.trim()).stream()
+                .filter(user -> user.getRole() == Role.STUDENT)
+                .findFirst();
     }
 
     private Optional<User> findAnyUser(String email) {
         if (email == null || email.isBlank()) return Optional.empty();
-        return userRepository.findByEmailIgnoreCase(email.trim());
+        return userRepository.findAllByEmailIgnoreCase(email.trim()).stream()
+                .sorted(Comparator.comparing((User user) -> user.getRole() == Role.STUDENT ? 0 : 1)
+                        .thenComparing(User::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .findFirst();
     }
 
     private Optional<User> findUser(StudentRegistration registration) {

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.Map;
 
 @Service @RequiredArgsConstructor
@@ -34,12 +35,17 @@ public class EnrollmentService {
     public PaymentOrderResponse createOrder(EnrollmentRequest request) {
         validate(request);
         String email = request.getEmail().trim().toLowerCase();
-        StudentRegistration registration = registrationRepository.findByEmailIgnoreCase(email).orElse(null);
+        StudentRegistration registration = registrationRepository.findAllByEmailIgnoreCase(email).stream()
+                .sorted(Comparator.comparing((StudentRegistration item) -> item.getStatus() == RegistrationStatus.EXPIRED ? 1 : 0)
+                        .thenComparing(item -> item.getStatus() == RegistrationStatus.ACTIVE ? 0 : 1)
+                        .thenComparing(StudentRegistration::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(StudentRegistration::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .findFirst().orElse(null);
         if (registration != null && registration.getStatus() != RegistrationStatus.EXPIRED) {
             boolean paidOrActivated = registration.getStatus() == RegistrationStatus.ACTIVE
                     || registration.getPaymentStatus() == PaymentStatus.PAID
                     || registration.getUser() != null
-                    || userRepository.existsByEmail(email);
+                    || userRepository.existsByEmailIgnoreCase(email);
             if (paidOrActivated) throw new IllegalArgumentException("An active account already exists for this email");
         }
         if (registration == null || registration.getStatus() == RegistrationStatus.EXPIRED) {
