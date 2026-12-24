@@ -26,7 +26,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-internship_portal}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-internship}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
-      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-http://localhost:5173}
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-https://internship.ncpl.net.in}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-replace-with-a-long-secret}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-replace-with-a-long-jwt-secret}
       APP_DOCUMENT_STORAGE_DIR: /app/uploads/documents

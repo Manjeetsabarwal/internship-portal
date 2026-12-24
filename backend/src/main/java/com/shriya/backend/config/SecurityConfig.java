@@ -10,6 +10,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import com.shriya.backend.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @RequiredArgsConstructor
@@ -38,9 +39,10 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
             .httpBasic(httpBasic -> httpBasic.disable())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers("/auth/login", "/auth/register", "/auth/reset-password", "/auth/reset-student-password", "/api/auth/**").permitAll()
                     .requestMatchers("/api/programs", "/api/programs/**", "/api/catalog/universities", "/api/catalog/universities/**", "/api/catalog/colleges", "/api/catalog/colleges/**", "/api/enrollment/**").permitAll()
-                    .requestMatchers("/api/documents/verify/**", "/api/documents/download/**").permitAll()
+                    .requestMatchers("/documents/verify/**", "/documents/download/**", "/api/documents/verify/**", "/api/documents/download/**").permitAll()
                     .requestMatchers("/api/documents/**").permitAll()
                     .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")
                     .requestMatchers("/api/profile/**").permitAll()
