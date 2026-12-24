@@ -39,6 +39,10 @@ function StudentDetails() {
     }
 
     async function generateAcceptance() {
+        if (!student?.registrationId) {
+            toast.error("This student has no internship enrollment record yet.");
+            return;
+        }
         try {
             setGenerating(true);
             const response = await generateStudentAcceptanceLetter(id);
@@ -212,7 +216,7 @@ function StudentDetails() {
                                 <input type="password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="New password (8+ chars)" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-teal-600" />
                                 <button onClick={resetPassword} disabled={resetting} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><KeyRound size={13} />{resetting ? "Saving..." : "Set password"}</button>
                             </div>
-                            <button onClick={generateAcceptance} disabled={generating} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"><FileCheck2 size={14} />{generating ? "Generating..." : "Generate acceptance letter"}</button>
+                            <button onClick={generateAcceptance} disabled={generating || !student.registrationId} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"><FileCheck2 size={14} />{generating ? "Generating..." : student.registrationId ? "Generate acceptance letter" : "Enrollment required"}</button>
                         </div>
                     </div>
                 </div>

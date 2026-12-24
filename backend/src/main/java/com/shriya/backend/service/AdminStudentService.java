@@ -13,9 +13,11 @@ import com.shriya.backend.repository.StudentProfileRepository;
 import com.shriya.backend.repository.StudentRegistrationRepository;
 import com.shriya.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -204,7 +206,10 @@ public class AdminStudentService {
     public DocumentResponse generateAcceptanceLetter(String reference) {
         DirectoryRecord record = resolve(reference);
         StudentRegistration registration = record.registration();
-        if (registration == null) throw new IllegalArgumentException("This student does not have an internship enrollment record");
+        if (registration == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This student has no internship enrollment record, so an acceptance letter cannot be generated yet");
+        }
 
         User user = ensureAccount(registration, record.user());
         return documentService.generateAcceptanceForAdmin(user.getId());

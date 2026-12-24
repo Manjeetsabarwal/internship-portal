@@ -16,6 +16,7 @@ function Dashboard() {
     const [dashboard, setDashboard] = useState(null);
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         loadDashboardData();
@@ -24,6 +25,7 @@ function Dashboard() {
     async function loadDashboardData() {
         try {
             setLoading(true);
+            setError("");
             const [dashRes, analyticsRes] = await Promise.all([
                 getDashboardData(),
                 getAnalytics()
@@ -32,18 +34,32 @@ function Dashboard() {
             setAnalytics(analyticsRes.data);
         } catch (error) {
             console.error("Failed to load admin dashboard datasets", error);
+            setError(error.response?.status === 401 || error.response?.status === 403
+                ? "Your admin session is not authorized to load dashboard data. Please sign in again."
+                : "Dashboard data could not be loaded. Please try again.");
         } finally {
             setLoading(false);
         }
     }
 
-    if (loading || !dashboard || !analytics) {
+    if (loading) {
         return (
             <AdminLayout>
                 <div className="flex items-center justify-center min-h-[400px]">
                     <div className="text-sm font-semibold text-slate-500 animate-pulse">
                         Loading admin dashboard datasets...
                     </div>
+                </div>
+            </AdminLayout>
+        );
+    }
+
+    if (error || !dashboard || !analytics) {
+        return (
+            <AdminLayout>
+                <div className="flex min-h-[400px] flex-col items-center justify-center gap-3 text-center">
+                    <div className="text-sm font-semibold text-slate-700">{error || "Dashboard data is unavailable."}</div>
+                    <button onClick={loadDashboardData} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700">Try again</button>
                 </div>
             </AdminLayout>
         );

@@ -142,7 +142,7 @@ studentProfileRepository.save(profile);
             registrationRepository.save(registration.get());
         }
 
-        String token = jwtService.generateToken(user.getEmail());
+        String token = jwtService.generateToken(normalizeEmail(user.getEmail()));
         return new AuthResponse(token, "Login successful", user.getId(), user.getFullName(), user.getRole().name());
     }
 

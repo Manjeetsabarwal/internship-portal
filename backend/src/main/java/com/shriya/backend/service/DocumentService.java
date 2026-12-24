@@ -154,7 +154,7 @@ public class DocumentService {
     public Resource resource(String id) {
         DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
         if (record.getStatus() == DocumentStatus.EXPIRED) throw new ResponseStatusException(HttpStatus.GONE, "Document verification window has expired");
-        if (record.getFilePath() == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document is not generated");
+        if (!hasUsableFile(record)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document file is missing or empty");
         return new FileSystemResource(record.getFilePath());
     }
 
