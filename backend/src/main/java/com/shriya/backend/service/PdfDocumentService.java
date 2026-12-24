@@ -62,7 +62,7 @@ public class PdfDocumentService {
         Path output = storageRoot.resolve(record.getDocumentId() + ".pdf");
         PortalSettings settings = settingsService.get();
         boolean acceptance = record.getType() == DocumentType.ACCEPTANCE_LETTER;
-        boolean mva = "MVA Trust".equalsIgnoreCase(student.getProgram().getProvider());
+        boolean mva = "MVA Trust".equalsIgnoreCase(provider(student));
         String template = acceptance
                 ? (mva ? settings.getMvaLetterheadPath() : settings.getNcplLetterheadPath())
                 : (mva ? firstNonBlank(settings.getMvaCertificateTemplatePath(), settings.getCertificateTemplatePath())
@@ -89,8 +89,8 @@ public class PdfDocumentService {
                 document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
                 addConfiguredContent(document, configuredContent, defaultContent(false), variables(record, student));
                 document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
-                document.add(new Paragraph("Organisation: " + student.getProgram().getProvider(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                document.add(new Paragraph("Internship topic: " + student.getProgram().getTitle(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Organisation: " + provider(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+                document.add(new Paragraph("Internship topic: " + topic(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
                 document.add(new Paragraph("Registration number: " + safe(student.getRegistrationNumber()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
                 document.add(new Paragraph("Work mode: " + safe(student.getWorkMode()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
                 document.add(new Paragraph("Issue date: " + record.getIssuedAt() + "    Valid until: " + record.getExpiresAt(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
@@ -184,8 +184,8 @@ public class PdfDocumentService {
                 Map.entry("${universityRollNumber}", safe(student.getUniversityRollNumber())),
                 Map.entry("${referenceNumber}", referenceNumber(student, record)),
                 Map.entry("${letterNumber}", letterNumber(student, record)),
-                Map.entry("${organization}", safe(student.getProgram().getProvider())),
-                Map.entry("${topic}", safe(student.getProgram().getTitle())),
+                Map.entry("${organization}", provider(student)),
+                Map.entry("${topic}", topic(student)),
                 Map.entry("${workMode}", safe(student.getWorkMode())),
                 Map.entry("${issueDate}", issueDate),
                 Map.entry("${allotmentLetterId}", allotmentId),
@@ -194,7 +194,12 @@ public class PdfDocumentService {
         );
     }
 
-    private String topicCode(StudentRegistration student) { String code = student.getProgram().getCode(); if (code == null || code.isBlank()) return "XX"; String value = code.contains("-") ? code.substring(code.lastIndexOf("-") + 1) : code; return value.length() >= 2 ? value.substring(0, 2).toUpperCase() : value.toUpperCase(); }
+    private String topicCode(StudentRegistration student) {
+        String code = student.getProgram() == null ? "" : safe(student.getProgram().getCode());
+        if (code.isBlank()) return "XX";
+        String value = code.contains("-") ? code.substring(code.lastIndexOf("-") + 1) : code;
+        return value.length() >= 2 ? value.substring(0, 2).toUpperCase() : value.toUpperCase();
+    }
     private String registrationDigits(StudentRegistration student) {
         String digits = safe(student.getRegistrationNumber()).replaceAll("\\D", "");
         return digits.length() > 5 ? digits.substring(digits.length() - 5) : digits;
@@ -209,6 +214,20 @@ public class PdfDocumentService {
     }
 
     private String safe(String value) { return value == null ? "" : value; }
+
+    private String provider(StudentRegistration student) {
+        if (student != null && student.getProgram() != null && !safe(student.getProgram().getProvider()).isBlank()) {
+            return student.getProgram().getProvider();
+        }
+        return "NCPL + MVA Trust";
+    }
+
+    private String topic(StudentRegistration student) {
+        if (student != null && student.getProgram() != null && !safe(student.getProgram().getTitle()).isBlank()) {
+            return student.getProgram().getTitle();
+        }
+        return firstNonBlank(student == null ? null : student.getAcademicCourse(), "Internship Programme");
+    }
 
     private String firstNonBlank(String primary, String fallback) { return primary == null || primary.isBlank() ? fallback : primary; }
 
