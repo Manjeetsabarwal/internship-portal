@@ -151,6 +151,7 @@ public class DocumentService {
         return build(record);
     }
 
+    @Transactional(readOnly = true)
     public Resource resource(String id) {
         DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
         if (record.getStatus() == DocumentStatus.EXPIRED) throw new ResponseStatusException(HttpStatus.GONE, "Document verification window has expired");
