@@ -96,6 +96,9 @@ studentProfileRepository.save(profile);
         if (registration.isPresent() && registration.get().getStatus() == RegistrationStatus.EXPIRED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This internship account expired after the 3-month verification window");
         }
+        if (registration.isPresent() && !isPaidActive(registration.get())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Payment is not completed; this student account is not active yet");
+        }
 
         User user = registration.flatMap(this::linkedStudentUser)
                 .orElseGet(() -> findUserByIdentifier(identifier));

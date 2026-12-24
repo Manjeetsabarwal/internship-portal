@@ -49,9 +49,10 @@ public class AdminStudentService {
     @Transactional(readOnly = true)
     public List<StudentSummaryResponse> getAllStudents() {
         List<StudentProfile> profiles = studentRepository.findAll();
-        List<StudentRegistration> registrations = registrationRepository.findAll();
+        List<StudentRegistration> allRegistrations = registrationRepository.findAll();
+        List<StudentRegistration> registrations = allRegistrations.stream().filter(this::isPaidActive).toList();
         List<User> studentUsers = userRepository.findAll().stream()
-                .filter(user -> user.getRole() == Role.STUDENT)
+                .filter(user -> user.getRole() == Role.STUDENT && hasVisibleRegistration(user, allRegistrations))
                 .toList();
 
         Set<Long> usedRegistrationIds = new HashSet<>();
@@ -59,7 +60,9 @@ public class AdminStudentService {
         List<StudentSummaryResponse> result = new ArrayList<>();
 
         for (StudentProfile profile : profiles) {
-            StudentRegistration registration = findRegistration(profile, registrations).orElse(null);
+            Optional<StudentRegistration> matchedRegistration = findRegistration(profile, allRegistrations);
+            if (matchedRegistration.isPresent() && !isPaidActive(matchedRegistration.get())) continue;
+            StudentRegistration registration = matchedRegistration.orElse(null);
             if (registration != null && registration.getId() != null) usedRegistrationIds.add(registration.getId());
             if (profile.getUser() != null && profile.getUser().getId() != null) usedUserIds.add(profile.getUser().getId());
             result.add(summary(profile, registration));
@@ -86,7 +89,7 @@ public class AdminStudentService {
 
     @Transactional(readOnly = true)
     public StudentSummaryResponse getStudent(String reference) {
-        DirectoryRecord record = resolve(reference);
+        DirectoryRecord record = requirePaidEnrollment(resolve(reference));
         return record.profile() != null
                 ? summary(record.profile(), record.registration())
                 : record.registration() != null
@@ -110,6 +113,10 @@ public class AdminStudentService {
         int registrationNumbersIssued = 0;
 
         for (StudentRegistration registration : registrations) {
+            if (!isPaidActive(registration)) {
+                skipped++;
+                continue;
+            }
             StudentProfile profile = findProfile(registration, profiles).orElse(null);
             boolean registrationNumberChanged = ensureRegistrationNumber(registration);
             if (registrationNumberChanged) registrationNumbersIssued++;
@@ -134,11 +141,6 @@ public class AdminStudentService {
                     studentRepository.save(profile);
                     registrationRepository.save(registration);
                 }
-                continue;
-            }
-
-            if (!isPaidActive(registration)) {
-                skipped++;
                 continue;
             }
 
@@ -183,7 +185,7 @@ public class AdminStudentService {
         if (newPassword == null || newPassword.length() < 8) {
             throw new IllegalArgumentException("Password must be at least 8 characters");
         }
-        DirectoryRecord record = resolve(reference);
+        DirectoryRecord record = requirePaidEnrollment(resolve(reference));
         String encoded = passwordEncoder.encode(newPassword);
         User targetUser = record.user();
         if (record.registration() != null && isPaidActive(record.registration())) {
@@ -204,7 +206,7 @@ public class AdminStudentService {
 
     @Transactional
     public DocumentResponse generateAcceptanceLetter(String reference) {
-        DirectoryRecord record = resolve(reference);
+        DirectoryRecord record = requirePaidEnrollment(resolve(reference));
         StudentRegistration registration = record.registration();
         if (registration == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -401,6 +403,10 @@ public class AdminStudentService {
     }
 
     private User ensureAccount(StudentRegistration registration, User existingUser) {
+        if (!isPaidActive(registration)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Payment is not completed; the student account is not active yet");
+        }
         User user = existingUser;
         if (user == null) user = findAnyUser(registration.getEmail()).orElse(null);
         if (user != null && user.getRole() != Role.STUDENT) {
@@ -428,8 +434,23 @@ public class AdminStudentService {
         return registration.getPaymentStatus() == PaymentStatus.PAID && registration.getStatus() == RegistrationStatus.ACTIVE;
     }
 
+    private DirectoryRecord requirePaidEnrollment(DirectoryRecord record) {
+        if (record.registration() != null && !isPaidActive(record.registration())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Payment is not completed; this student is not registered yet");
+        }
+        return record;
+    }
+
+    private boolean hasVisibleRegistration(User user, List<StudentRegistration> registrations) {
+        List<StudentRegistration> linkedRegistrations = registrations.stream()
+                .filter(registration -> registration.getUser() != null && sameId(registration.getUser().getId(), user.getId()))
+                .toList();
+        return linkedRegistrations.isEmpty() || linkedRegistrations.stream().anyMatch(this::isPaidActive);
+    }
+
     private boolean ensureRegistrationNumber(StudentRegistration registration) {
-        if (registration.getPaymentStatus() != PaymentStatus.PAID || registration.getId() == null
+        if (!isPaidActive(registration) || registration.getId() == null
                 || (registration.getRegistrationNumber() != null && !registration.getRegistrationNumber().isBlank())) return false;
         registration.setRegistrationNumber(String.format("%05d", 11110 + registration.getId()));
         return true;
