@@ -27,7 +27,7 @@ public class StudentRegistration {
     private String academicSession;
     private String rollNumber;
     private String universityRollNumber;
-    @Lob private String consentLetterData;
+    @Lob @Basic(fetch = FetchType.LAZY) private String consentLetterData;
     @Column(length = 20) private String workMode;
     @Column(length = 180) private String cafeName;
     @Column(length = 20) private String registrationSource;

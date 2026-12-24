@@ -165,9 +165,7 @@ studentProfileRepository.save(profile);
     private Optional<StudentRegistration> findRegistrationByPhone(String phone) {
         String normalized = normalizePhone(phone);
         if (normalized.length() < 7) return Optional.empty();
-        return selectRegistration(registrationRepository.findAll().stream()
-                .filter(item -> normalized.equals(normalizePhone(item.getPhone())))
-                .toList());
+        return selectRegistration(registrationRepository.findAllByNormalizedPhone(normalized));
     }
 
     private Optional<StudentRegistration> selectRegistration(List<StudentRegistration> registrations) {
@@ -228,9 +226,8 @@ studentProfileRepository.save(profile);
     private User findUserByPhone(String phone) {
         String normalized = normalizePhone(phone);
         if (normalized.length() < 7) return null;
-        return userRepository.findAll().stream()
-                .filter(item -> item.getRole() == Role.STUDENT && item.getStudentProfile() != null
-                        && normalized.equals(normalizePhone(item.getStudentProfile().getPhone())))
+        return userRepository.findAllStudentUsersByNormalizedPhone(normalized).stream()
+                .filter(item -> item.getRole() == Role.STUDENT)
                 .findFirst().orElse(null);
     }
 }

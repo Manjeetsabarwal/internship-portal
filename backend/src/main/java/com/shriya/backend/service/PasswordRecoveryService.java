@@ -32,7 +32,7 @@ public class PasswordRecoveryService {
             throw new IllegalArgumentException("Enter any 2 details: email, phone, college roll number or university roll number");
         }
 
-        StudentRegistration registration = registrationRepository.findAll().stream()
+        StudentRegistration registration = registrationRepository.findRecoveryCandidates(email, phone, rollNumber, universityRollNumber).stream()
                 .filter(candidate -> matchingDetails(candidate, email, phone, rollNumber, universityRollNumber) >= 2)
                 .findFirst().orElse(null);
         String encoded = passwordEncoder.encode(request.getNewPassword());
@@ -43,7 +43,7 @@ public class PasswordRecoveryService {
             return;
         }
 
-        User legacyUser = userRepository.findAll().stream()
+        User legacyUser = userRepository.findLegacyRecoveryCandidates(email, phone, rollNumber).stream()
                 .filter(candidate -> matchingLegacyDetails(candidate, email, phone, rollNumber) >= 2)
                 .findFirst().orElseThrow(this::invalidIdentity);
         legacyUser.setPassword(encoded);
@@ -57,7 +57,7 @@ public class PasswordRecoveryService {
     private int matchingDetails(StudentRegistration candidate, String email, String phone, String rollNumber, String universityRollNumber) {
         int matches = 0;
         if (!email.isBlank() && email.equalsIgnoreCase(normalize(candidate.getEmail()))) matches++;
-        if (!phone.isBlank() && phone.equals(normalize(candidate.getPhone()))) matches++;
+        if (!phone.isBlank() && phone.equals(normalizePhone(candidate.getPhone()))) matches++;
         if (!rollNumber.isBlank() && rollNumber.equalsIgnoreCase(normalize(candidate.getRollNumber()))) matches++;
         if (!universityRollNumber.isBlank() && universityRollNumber.equalsIgnoreCase(normalize(candidate.getUniversityRollNumber()))) matches++;
         return matches;
