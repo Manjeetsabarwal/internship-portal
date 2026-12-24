@@ -41,25 +41,26 @@ import java.util.Map;
 
 @Service
 public class PdfDocumentService {
-    private final Path storageRoot;
     private final PortalSettingsService settingsService;
     private final DocumentRecordRepository documentRepository;
     private final String publicBaseUrl;
 
-    public PdfDocumentService(@Value("${app.document-storage-dir}") String storageDir,
-                              @Value("${app.public-base-url}") String publicBaseUrl,
+    public PdfDocumentService(@Value("${app.public-base-url}") String publicBaseUrl,
                               PortalSettingsService settingsService,
                               DocumentRecordRepository documentRepository) {
-        this.storageRoot = Paths.get(storageDir);
         this.publicBaseUrl = publicBaseUrl;
         this.settingsService = settingsService;
         this.documentRepository = documentRepository;
     }
 
-    public String create(DocumentRecord record) throws Exception {
+    public byte[] render(DocumentRecord record) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        writeDocument(record, output);
+        return output.toByteArray();
+    }
+
+    private void writeDocument(DocumentRecord record, OutputStream stream) throws Exception {
         StudentRegistration student = record.getRegistration();
-        Files.createDirectories(storageRoot);
-        Path output = storageRoot.resolve(record.getDocumentId() + ".pdf");
         PortalSettings settings = settingsService.get();
         boolean acceptance = record.getType() == DocumentType.ACCEPTANCE_LETTER;
         boolean mva = "MVA Trust".equalsIgnoreCase(provider(student));
@@ -71,34 +72,31 @@ public class PdfDocumentService {
                 ? (mva ? settings.getMvaAcceptanceContent() : settings.getNcplAcceptanceContent())
                 : (mva ? settings.getMvaCertificateContent() : settings.getNcplCertificateContent());
 
-        try (OutputStream stream = Files.newOutputStream(output)) {
-            int topGap = settings.getLetterheadTopGapPoints() == null ? 150 : Math.max(48, settings.getLetterheadTopGapPoints());
-            Document document = new Document(PageSize.A4, 50, 50, acceptance ? topGap : 48, 48);
-            PdfWriter writer = PdfWriter.getInstance(document, stream);
-            document.open();
-            addLetterhead(writer, template);
+        int topGap = settings.getLetterheadTopGapPoints() == null ? 150 : Math.max(48, settings.getLetterheadTopGapPoints());
+        Document document = new Document(PageSize.A4, 50, 50, acceptance ? topGap : 48, 48);
+        PdfWriter writer = PdfWriter.getInstance(document, stream);
+        document.open();
+        addLetterhead(writer, template);
 
-            if (acceptance) {
-                addAcceptanceLetter(document, record, student, configuredContent);
-            } else {
-                Font headingFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, Font.NORMAL, new java.awt.Color(15, 23, 42));
-                Paragraph heading = new Paragraph("INTERNSHIP COMPLETION CERTIFICATE", headingFont);
-                heading.setAlignment(Element.ALIGN_CENTER);
-                document.add(heading);
-                document.add(new Paragraph("\n"));
-                document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
-                addConfiguredContent(document, configuredContent, defaultContent(false), variables(record, student));
-                document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
-                document.add(new Paragraph("Organisation: " + provider(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                document.add(new Paragraph("Internship topic: " + topic(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                document.add(new Paragraph("Registration number: " + safe(student.getRegistrationNumber()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                document.add(new Paragraph("Work mode: " + safe(student.getWorkMode()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                document.add(new Paragraph("Issue date: " + record.getIssuedAt() + "    Valid until: " + record.getExpiresAt(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
-                addQr(document, record, settings);
-            }
-            document.close();
+        if (acceptance) {
+            addAcceptanceLetter(document, record, student, configuredContent);
+        } else {
+            Font headingFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, Font.NORMAL, new java.awt.Color(15, 23, 42));
+            Paragraph heading = new Paragraph("INTERNSHIP COMPLETION CERTIFICATE", headingFont);
+            heading.setAlignment(Element.ALIGN_CENTER);
+            document.add(heading);
+            document.add(new Paragraph("\n"));
+            document.add(new Paragraph("This document is digitally issued by the NCPL + MVA Trust Internship Program.", FontFactory.getFont(FontFactory.HELVETICA, 10)));
+            addConfiguredContent(document, configuredContent, defaultContent(false), variables(record, student));
+            document.add(new Paragraph("\nStudent: " + student.getFullName(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13)));
+            document.add(new Paragraph("Organisation: " + provider(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+            document.add(new Paragraph("Internship topic: " + topic(student), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+            document.add(new Paragraph("Registration number: " + safe(student.getRegistrationNumber()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+            document.add(new Paragraph("Work mode: " + safe(student.getWorkMode()), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+            document.add(new Paragraph("Issue date: " + record.getIssuedAt() + "    Valid until: " + record.getExpiresAt(), FontFactory.getFont(FontFactory.HELVETICA, 11)));
+            addQr(document, record, settings);
         }
-        return output.toString();
+        document.close();
     }
 
     private void addAcceptanceLetter(Document document, DocumentRecord record, StudentRegistration student, String configuredContent) throws Exception {
@@ -253,8 +251,8 @@ public class PdfDocumentService {
     }
 
     private String verificationUrl(DocumentRecord record) {
-        String base = requestOrigin();
-        if (base == null || base.isBlank()) base = publicBaseUrl;
+        String base = publicBaseUrl;
+        if (base == null || base.isBlank()) base = requestOrigin();
         base = base == null ? "" : base.trim().replaceAll("/+$", "");
         if (base.endsWith("/api")) base = base.substring(0, base.length() - 4);
         return base + "/verify/" + record.getDocumentId();

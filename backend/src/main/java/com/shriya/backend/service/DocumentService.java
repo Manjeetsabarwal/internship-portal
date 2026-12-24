@@ -13,9 +13,6 @@ import com.shriya.backend.repository.DocumentBatchRepository;
 import com.shriya.backend.repository.DocumentRecordRepository;
 import com.shriya.backend.repository.StudentRegistrationRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -23,9 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -38,32 +32,9 @@ public class DocumentService {
     private final DocumentBatchRepository batchRepository;
     private final StudentRegistrationRepository registrationRepository;
     private final PdfDocumentService pdfService;
-    @Value("${app.document-storage-dir}") private String storageDir;
-
     @Transactional
     public DocumentResponse generateAcceptance(Long userId) {
-        StudentRegistration registration = validRegistration(userId);
-        DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), DocumentType.ACCEPTANCE_LETTER)
-                .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.ACCEPTANCE_LETTER)));
-        boolean metadataChanged = ensureDocumentDates(record, registration, false);
-        boolean needsFile = record.getStatus() != DocumentStatus.COMPLETED || !hasUsableFile(record);
-        if (metadataChanged && !needsFile) documentRepository.save(record);
-        if (needsFile) {
-            try {
-                record.setStatus(DocumentStatus.PROCESSING);
-                documentRepository.saveAndFlush(record);
-                record.setFilePath(pdfService.create(record));
-                record.setStatus(DocumentStatus.COMPLETED);
-                record.setUpdatedAt(LocalDateTime.now());
-                documentRepository.save(record);
-            } catch (Exception ex) {
-                record.setStatus(DocumentStatus.FAILED);
-                record.setErrorMessage(ex.getMessage());
-                documentRepository.save(record);
-                throw new IllegalStateException("Could not generate acceptance letter PDF", ex);
-            }
-        }
-        return build(record);
+        return build(prepareRecord(validRegistration(userId), DocumentType.ACCEPTANCE_LETTER, false));
     }
 
     @Transactional
@@ -85,27 +56,7 @@ public class DocumentService {
     }
 
     private DocumentResponse regenerateAcceptanceForRegistration(StudentRegistration registration, boolean refreshVerificationWindow) {
-        DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), DocumentType.ACCEPTANCE_LETTER)
-                .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.ACCEPTANCE_LETTER)));
-        try {
-            ensureDocumentDates(record, registration, refreshVerificationWindow);
-            if (record.getFilePath() != null) Files.deleteIfExists(Paths.get(record.getFilePath()));
-            record.setStatus(DocumentStatus.PROCESSING);
-            record.setErrorMessage(null);
-            record.setUpdatedAt(LocalDateTime.now());
-            documentRepository.saveAndFlush(record);
-            record.setFilePath(pdfService.create(record));
-            record.setStatus(DocumentStatus.COMPLETED);
-            record.setUpdatedAt(LocalDateTime.now());
-            documentRepository.saveAndFlush(record);
-            return build(record);
-        } catch (Exception ex) {
-            record.setStatus(DocumentStatus.FAILED);
-            record.setErrorMessage(ex.getMessage());
-            record.setUpdatedAt(LocalDateTime.now());
-            documentRepository.save(record);
-            throw new IllegalStateException("Could not regenerate acceptance letter PDF", ex);
-        }
+        return build(prepareRecord(registration, DocumentType.ACCEPTANCE_LETTER, refreshVerificationWindow));
     }
     @Transactional
     public DocumentBatchResponse startCertificateBatch() {
@@ -127,9 +78,7 @@ public class DocumentService {
                 try {
                     StudentRegistration registration = registrationRepository.findById(id).orElseThrow();
                     if (registration.getExpiresAt() != null && registration.getExpiresAt().isBefore(LocalDate.now())) throw new IllegalStateException("expired");
-                    DocumentRecord record = documentRepository.findByRegistrationIdAndType(id, DocumentType.CERTIFICATE)
-                            .orElseGet(() -> documentRepository.save(newRecord(registration, DocumentType.CERTIFICATE)));
-                    if (record.getStatus() != DocumentStatus.COMPLETED) { record.setStatus(DocumentStatus.PROCESSING); documentRepository.save(record); record.setFilePath(pdfService.create(record)); record.setStatus(DocumentStatus.COMPLETED); record.setUpdatedAt(LocalDateTime.now()); documentRepository.save(record); }
+                    prepareRecord(registration, DocumentType.CERTIFICATE, false);
                     succeeded++;
                 } catch (Exception ex) { failed++; }
                 batch.setProcessed(processed); batch.setSucceeded(succeeded); batch.setFailed(failed); batchRepository.save(batch);
@@ -152,11 +101,16 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public Resource resource(String id) {
+    public byte[] render(String id) {
         DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
-        if (record.getStatus() == DocumentStatus.EXPIRED) throw new ResponseStatusException(HttpStatus.GONE, "Document verification window has expired");
-        if (!hasUsableFile(record)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document file is missing or empty");
-        return new FileSystemResource(record.getFilePath());
+        if (record.getStatus() == DocumentStatus.EXPIRED || (record.getExpiresAt() != null && record.getExpiresAt().isBefore(LocalDate.now()))) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Document verification window has expired");
+        }
+        try {
+            return pdfService.render(record);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not generate document PDF", ex);
+        }
     }
 
     public DocumentBatchResponse batch(Long id) { return batchResponse(batchRepository.findById(id).orElseThrow()); }
@@ -183,7 +137,7 @@ public class DocumentService {
 
     private DocumentResponse build(DocumentRecord record) {
         StudentRegistration r = record.getRegistration();
-        boolean available = record.getStatus() == DocumentStatus.COMPLETED && record.getExpiresAt() != null && !record.getExpiresAt().isBefore(LocalDate.now());
+        boolean available = record.getStatus() != DocumentStatus.EXPIRED && record.getExpiresAt() != null && !record.getExpiresAt().isBefore(LocalDate.now());
         String base = "/api/documents";
         String organisation = r.getProgram() == null || r.getProgram().getProvider() == null || r.getProgram().getProvider().isBlank()
                 ? "NCPL + MVA Trust" : r.getProgram().getProvider();
@@ -216,13 +170,14 @@ public class DocumentService {
         return changed;
     }
 
-    private boolean hasUsableFile(DocumentRecord record) {
-        if (record.getFilePath() == null || record.getFilePath().isBlank()) return false;
-        try {
-            Path path = Paths.get(record.getFilePath());
-            return Files.isRegularFile(path) && Files.size(path) > 0;
-        } catch (Exception ignored) {
-            return false;
-        }
+    private DocumentRecord prepareRecord(StudentRegistration registration, DocumentType type, boolean refreshVerificationWindow) {
+        DocumentRecord record = documentRepository.findByRegistrationIdAndType(registration.getId(), type)
+                .orElseGet(() -> newRecord(registration, type));
+        ensureDocumentDates(record, registration, refreshVerificationWindow);
+        record.setStatus(DocumentStatus.COMPLETED);
+        record.setErrorMessage(null);
+        record.setFilePath(null);
+        record.setUpdatedAt(LocalDateTime.now());
+        return documentRepository.save(record);
     }
 }
