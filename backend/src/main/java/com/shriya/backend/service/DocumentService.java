@@ -20,6 +20,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -116,21 +118,23 @@ public class DocumentService {
         batch.setStatus("COMPLETED"); batch.setFinishedAt(LocalDateTime.now()); batchRepository.save(batch);
     }
 
+    @Transactional(readOnly = true)
     public List<DocumentResponse> myDocuments(Long userId) {
         StudentRegistration r = validRegistration(userId);
         return documentRepository.findByRegistrationIdOrderByCreatedAtDesc(r.getId()).stream().map(this::build).toList();
     }
 
+    @Transactional
     public DocumentResponse verify(String id) {
-        DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new IllegalArgumentException("Document not found"));
+        DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
         if (record.getExpiresAt() != null && record.getExpiresAt().isBefore(LocalDate.now())) { record.setStatus(DocumentStatus.EXPIRED); documentRepository.save(record); }
         return build(record);
     }
 
     public Resource resource(String id) {
-        DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new IllegalArgumentException("Document not found"));
-        if (record.getStatus() == DocumentStatus.EXPIRED) throw new IllegalArgumentException("Document verification window has expired");
-        if (record.getFilePath() == null) throw new IllegalArgumentException("Document is not generated");
+        DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found"));
+        if (record.getStatus() == DocumentStatus.EXPIRED) throw new ResponseStatusException(HttpStatus.GONE, "Document verification window has expired");
+        if (record.getFilePath() == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document is not generated");
         return new FileSystemResource(record.getFilePath());
     }
 
@@ -161,7 +165,7 @@ public class DocumentService {
         boolean available = record.getStatus() == DocumentStatus.COMPLETED && record.getExpiresAt() != null && !record.getExpiresAt().isBefore(LocalDate.now());
         String base = "/api/documents";
         return DocumentResponse.builder().documentId(record.getDocumentId()).type(record.getType().name()).status(record.getStatus().name()).studentName(r.getFullName())
-                .registrationNumber(r.getRegistrationNumber()).organisation(r.getProgram().getProvider()).topic(r.getProgram().getTitle()).issuedAt(record.getIssuedAt()).expiresAt(record.getExpiresAt())
+                .registrationNumber(r.getRegistrationNumber()).organisation(r.getProgram() == null ? null : r.getProgram().getProvider()).topic(r.getProgram() == null ? null : r.getProgram().getTitle()).issuedAt(record.getIssuedAt()).expiresAt(record.getExpiresAt())
                 .verificationUrl("/verify/" + record.getDocumentId()).downloadUrl(available ? base + "/download/" + record.getDocumentId() : null).build();
     }
 

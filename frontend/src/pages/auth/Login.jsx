@@ -50,7 +50,7 @@ function Login() {
             if (!error.response || status >= 500) {
                 setErrorMsg("The portal service is temporarily unavailable. Please try again in a moment.");
             } else {
-                setErrorMsg(error.response?.data?.message || "Invalid email or password. Please try again.");
+                setErrorMsg(error.response?.data?.message || error.response?.data?.detail || "Invalid email or password. Please try again.");
             }
         } finally {
             setLoading(false);
