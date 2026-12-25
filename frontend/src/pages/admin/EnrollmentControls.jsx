@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, CreditCard, KeyRound, Plus, Save, Trash2, Zap } from "lucide-react";
+import { CalendarDays, CreditCard, Download, KeyRound, Plus, Save, Trash2, Zap } from "lucide-react";
 import toast from "react-hot-toast";
 import AdminLayout from "../../layouts/AdminLayout";
 import api from "../../services/api";
@@ -12,6 +12,7 @@ function EnrollmentControls() {
     const [masked, setMasked] = useState("");
     const [saving, setSaving] = useState(false);
     const [batch, setBatch] = useState(null);
+    const [downloading, setDownloading] = useState("");
 
     useEffect(() => {
         Promise.all([api.get("/admin/enrollment-settings"), getColleges()])
@@ -77,6 +78,27 @@ function EnrollmentControls() {
         }
     };
 
+    const downloadExcel = async (path, filename, label) => {
+        setDownloading(label);
+        try {
+            const response = await api.get(path, { responseType: "blob" });
+            const blob = new Blob([response.data], { type: response.headers["content-type"] || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            toast.success("Excel export downloaded");
+        } catch (e) {
+            toast.error(e.response?.data?.message || "Could not download Excel export");
+        } finally {
+            setDownloading("");
+        }
+    };
+
     return <AdminLayout>
         <div className="space-y-5">
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -128,7 +150,7 @@ function EnrollmentControls() {
             </section>
 
             <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h2 className="flex items-center gap-2 font-black text-amber-950"><Zap size={17} />Generate certificates for all valid interns</h2><p className="mt-1 text-xs text-amber-900">The server processes valid paid registrations in batches and does not delete student records.</p></div><div className="flex flex-wrap gap-2"><a href="/api/admin/archive/students.xlsx" className="rounded-xl border border-amber-700 px-4 py-3 text-sm font-bold text-amber-950">Download student Excel</a><button onClick={generate} className="rounded-xl bg-amber-700 px-4 py-3 text-sm font-bold text-white">Start certificate batch</button></div></div>
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h2 className="flex items-center gap-2 font-black text-amber-950"><Zap size={17} />Registration exports and certificates</h2><p className="mt-1 text-xs text-amber-900">Cafe/seller tracking includes only paid, active registrations and is generated from the database on demand.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadExcel("/admin/archive/students.xlsx", "student-archive.xlsx", "students")} disabled={Boolean(downloading)} className="inline-flex items-center gap-2 rounded-xl border border-amber-700 px-4 py-3 text-sm font-bold text-amber-950 disabled:opacity-50"><Download size={15} />{downloading === "students" ? "Preparing..." : "All students Excel"}</button><button type="button" onClick={() => downloadExcel("/admin/archive/cafe-registrations.xlsx", "cafe-registration-tracking.xlsx", "cafe")} disabled={Boolean(downloading)} className="inline-flex items-center gap-2 rounded-xl border border-amber-700 px-4 py-3 text-sm font-bold text-amber-950 disabled:opacity-50"><Download size={15} />{downloading === "cafe" ? "Preparing..." : "Cafe/seller Excel"}</button><button onClick={generate} className="inline-flex items-center gap-2 rounded-xl bg-amber-700 px-4 py-3 text-sm font-bold text-white"><Zap size={15} />Start certificate batch</button></div></div>
                 {batch && <div className="mt-4 rounded-xl bg-white/70 p-3 text-xs font-bold text-amber-950">Batch #{batch.batchId}: {batch.status} · {batch.processed}/{batch.total} processed · {batch.succeeded} generated · {batch.failed} failed</div>}
             </section>
         </div>

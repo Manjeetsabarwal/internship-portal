@@ -21,4 +21,11 @@ public class ArchiveController {
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(archiveService.exportStudents());
     }
+
+    @GetMapping(value = "/cafe-registrations.xlsx", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    public ResponseEntity<byte[]> exportCafeRegistrations() throws Exception {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ncpl-mva-cafe-registration-tracking.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(archiveService.exportCafeRegistrations());
+    }
 }

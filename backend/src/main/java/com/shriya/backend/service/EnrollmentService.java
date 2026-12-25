@@ -70,8 +70,9 @@ public class EnrollmentService {
         registration.setUniversityRollNumber(request.getUniversityRollNumber());
         registration.setConsentLetterData(request.getConsentLetterData());
         registration.setWorkMode(normalizeWorkMode(request.getWorkMode()));
-        registration.setCafeName(request.getCafeName());
-        registration.setRegistrationSource(request.getRegistrationSource() == null ? "STUDENT" : request.getRegistrationSource().toUpperCase());
+        String registrationSource = normalizeRegistrationSource(request.getRegistrationSource());
+        registration.setCafeName("CAFE".equals(registrationSource) ? request.getCafeName().trim() : null);
+        registration.setRegistrationSource(registrationSource);
         registration.setProgram(program);
         registration.setPaymentStatus(PaymentStatus.CREATED);
         registration.setStatus(RegistrationStatus.PENDING_PAYMENT);
@@ -145,7 +146,30 @@ public class EnrollmentService {
     }
     public EnrollmentResponse current(Long userId) { return response(registrationRepository.findByUserId(userId).orElseThrow(() -> new IllegalArgumentException("Enrollment not found"))); }
     private EnrollmentResponse response(StudentRegistration registration) { return EnrollmentResponse.builder().token(jwtService.generateToken(registration.getEmail())).userId(registration.getUser() == null ? null : registration.getUser().getId()).fullName(registration.getFullName()).role(Role.STUDENT.name()).registrationNumber(registration.getRegistrationNumber()).message("Payment verified and account activated").build(); }
-    private void validate(EnrollmentRequest r) { if (r.getFullName() == null || r.getFullName().isBlank() || r.getEmail() == null || r.getEmail().isBlank() || r.getPassword() == null || r.getPassword().length() < 8 || r.getProgramId() == null || r.getUniversityName() == null || r.getUniversityName().isBlank() || r.getCollegeName() == null || r.getCollegeName().isBlank() || r.getAcademicCourse() == null || r.getAcademicCourse().isBlank() || r.getUniversityRollNumber() == null || r.getUniversityRollNumber().isBlank()) throw new IllegalArgumentException("Complete all required enrollment fields; password must be at least 8 characters"); }
+    private void validate(EnrollmentRequest r) {
+        if (r.getFullName() == null || r.getFullName().isBlank() || r.getEmail() == null || r.getEmail().isBlank()
+                || r.getPassword() == null || r.getPassword().length() < 8 || r.getProgramId() == null
+                || r.getUniversityName() == null || r.getUniversityName().isBlank() || r.getCollegeName() == null
+                || r.getCollegeName().isBlank() || r.getAcademicCourse() == null || r.getAcademicCourse().isBlank()
+                || r.getUniversityRollNumber() == null || r.getUniversityRollNumber().isBlank()) {
+            throw new IllegalArgumentException("Complete all required enrollment fields; password must be at least 8 characters");
+        }
+        String source = normalizeRegistrationSource(r.getRegistrationSource());
+        if ("CAFE".equals(source) && (r.getCafeName() == null || r.getCafeName().isBlank())) {
+            throw new IllegalArgumentException("Cafe name is required for assisted registration");
+        }
+        if (r.getCafeName() != null && r.getCafeName().length() > 180) {
+            throw new IllegalArgumentException("Cafe name must be 180 characters or fewer");
+        }
+    }
+
+    private String normalizeRegistrationSource(String source) {
+        String normalized = source == null || source.isBlank() ? "STUDENT" : source.trim().toUpperCase();
+        if (!normalized.equals("STUDENT") && !normalized.equals("CAFE")) {
+            throw new IllegalArgumentException("Invalid registration source");
+        }
+        return normalized;
+    }
     private long resolveFeePaise(PortalSettings settings, String collegeName) {
         long defaultFee = settings.getApplicationFeePaise() == null ? 0 : settings.getApplicationFeePaise();
         if (collegeName == null || collegeName.isBlank() || settings.getCollegeFeeRulesJson() == null || settings.getCollegeFeeRulesJson().isBlank()) return defaultFee;
