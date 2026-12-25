@@ -17,9 +17,9 @@ function AdminTopNavbar({ onToggleSidebar }) {
     };
 
     return (
-        <header className="bg-white border-b border-slate-200 h-14 px-4 md:px-5 flex items-center justify-between sticky top-0 z-40">
+        <header className="flex h-14 w-full min-w-0 items-center justify-between bg-white border-b border-slate-200 px-4 sticky top-0 z-40 md:px-5">
             {/* Left side: Hamburger menu & Breadcrumb / Page Title */}
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
                 {/* Hamburger menu for mobile */}
                 <button
                     onClick={onToggleSidebar}
@@ -29,17 +29,17 @@ function AdminTopNavbar({ onToggleSidebar }) {
                     <Menu size={20} />
                 </button>
 
-                <div className="flex items-center gap-1.5 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5 text-xs">
                     <span className="hidden md:inline text-slate-400 font-medium">Console</span>
                     <span className="hidden md:inline text-slate-355">/</span>
-                    <span className="text-slate-900 font-bold tracking-tight text-sm md:text-xs">
+                    <span className="truncate text-slate-900 font-bold tracking-tight text-sm md:text-xs">
                         {getPageTitle()}
                     </span>
                 </div>
             </div>
 
             {/* Right side: Actions & Profile */}
-            <div className="flex items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2 md:gap-4">
                 {/* Search Bar Shortcut (Aesthetic) */}
                 <div className="relative hidden md:block w-56">
                     <Search
@@ -64,7 +64,7 @@ function AdminTopNavbar({ onToggleSidebar }) {
                         {fullName.substring(0, 2)}
                     </div>
                     <div className="hidden sm:block text-left">
-                        <h3 className="text-xs font-bold text-slate-900 leading-none">
+                        <h3 className="max-w-[8rem] truncate text-xs font-bold text-slate-900 leading-none">
                             {fullName}
                         </h3>
                         <span className="text-[9px] text-emerald-600 font-semibold uppercase tracking-wider">

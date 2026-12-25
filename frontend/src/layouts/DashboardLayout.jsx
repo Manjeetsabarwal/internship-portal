@@ -18,7 +18,7 @@ function DashboardLayout({ children }) {
     }, [isSidebarOpen]);
 
     return (
-        <div className="flex min-h-screen bg-slate-50 text-slate-600">
+        <div className="flex min-h-screen w-full min-w-0 overflow-x-hidden bg-slate-50 text-slate-600">
             {/* Left navigation sidebar */}
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
@@ -31,9 +31,9 @@ function DashboardLayout({ children }) {
             )}
 
             {/* Main content viewport */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+            <div className="flex-1 flex min-w-0 flex-col overflow-x-hidden overflow-y-auto">
                 <TopNavbar onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-                <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto space-y-4">
+                <main className="flex-1 min-w-0 p-4 md:p-6 max-w-7xl w-full mx-auto space-y-4">
                     {children}
                 </main>
             </div>

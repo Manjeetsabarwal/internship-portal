@@ -170,8 +170,8 @@ function ManageStudents() {
                     </div>
                 ) : (
                     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-                        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
-                            <span className="font-semibold">Showing {activePage * PAGE_SIZE + 1}–{Math.min((activePage + 1) * PAGE_SIZE, filteredStudents.length)} of {filteredStudents.length} students</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+                            <span className="min-w-0 font-semibold">Showing {activePage * PAGE_SIZE + 1}–{Math.min((activePage + 1) * PAGE_SIZE, filteredStudents.length)} of {filteredStudents.length} students</span>
                             <div className="flex items-center gap-1">
                                 <button onClick={() => setPage(current => Math.max(0, current - 1))} disabled={activePage === 0} className="rounded-md p-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Newer students"><ChevronLeft size={15} /></button>
                                 <button onClick={() => setPage(current => Math.min(pageCount - 1, current + 1))} disabled={activePage >= pageCount - 1} className="rounded-md p-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Older students"><ChevronRight size={15} /></button>

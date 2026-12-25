@@ -161,3 +161,39 @@ ul {
 .animate-float-slow {
   animation: floatSlow 5s ease-in-out infinite;
 }
+
+/* Keep every route inside the device viewport. Scrollable data regions opt in
+   to their own horizontal scrolling instead of moving the whole application. */
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+*,
+*::before,
+*::after {
+  min-width: 0;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  max-width: 100%;
+}

@@ -92,7 +92,7 @@ function NotificationBell() {
 
     return (
         <div
-            className="relative"
+            className="relative shrink-0"
             ref={dropdownRef}
         >
             <button
@@ -109,7 +109,7 @@ function NotificationBell() {
             </button>
 
             {open && (
-                <div className="absolute right-0 mt-3 w-96 bg-white rounded-xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+                <div className="absolute right-0 mt-3 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200 shadow-xl z-50 overflow-hidden">
                     <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                         <h2 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
                             Notifications ({count} Unread)

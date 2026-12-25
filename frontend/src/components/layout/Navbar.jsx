@@ -16,17 +16,17 @@ function Navbar() {
 
     return (
         <nav className="w-full bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50 transition-all">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-y-2">
 
                 {/* Brand Logo */}
                 <Link
                     to="/"
-                    className="flex items-center gap-2.5 group cursor-pointer"
+                    className="flex min-w-0 shrink items-center gap-2.5 group cursor-pointer"
                 >
                     <img
                         src="/ncpl-logo.png"
                         alt="Nexcellent Consultancy Private Limited"
-                        className="h-9 w-auto max-w-[10rem] object-contain group-hover:scale-105 transition-transform"
+                        className="h-9 w-auto max-w-[8rem] object-contain group-hover:scale-105 transition-transform sm:max-w-[10rem]"
                     />
 
                     <span className="text-base font-extrabold tracking-tight text-slate-900">
@@ -57,18 +57,18 @@ function Navbar() {
 
 
                 {/* Authentication Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
 
                     <Link
                         to="/login"
-                        className="btn-secondary py-1.5 px-3 text-xs"
+                        className="btn-secondary py-1.5 px-2 text-xs sm:px-3"
                     >
                         Sign in
                     </Link>
 
                     <Link
                         to="/register"
-                        className="btn-primary py-1.5 px-3 text-xs"
+                        className="btn-primary py-1.5 px-2 text-xs sm:px-3"
                     >
                         Create Account
                     </Link>
